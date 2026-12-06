@@ -1,0 +1,42 @@
+# SaysAI Teacher Desktop
+
+C# and .NET 10 with Avalonia, CommunityToolkit.Mvvm, EF Core, and PostgreSQL. Open `SaysAI.Teacher.slnx` in a .NET 10-compatible IDE.
+
+## Run the starter
+
+Install the .NET 10 SDK and have PostgreSQL running. Create an empty development database for SaysAI and a PostgreSQL login that can create and update tables in it. Set the connection string in the terminal or in your IDE's run environment.
+
+```powershell
+$env:SAYSAI_POSTGRES = 'Host=localhost;Port=5432;Database=saysai_teacher;Username=your_dev_login;Password=your_dev_password'
+dotnet tool restore
+dotnet restore
+dotnet ef database update --project src/SaysAI.Teacher.Data --startup-project src/SaysAI.Teacher.Data
+dotnet run --project src/SaysAI.Teacher.Desktop
+```
+
+Use the real credentials only in your local environment. The desktop currently opens the starter window. The teacher flows are ready for the Avalonia screen bindings.
+
+## Team handoff
+
+| Project | Responsibility |
+| --- | --- |
+| `SaysAI.Teacher.Desktop` | Avalonia views and ViewModels. `App.Services` exposes the composition root. |
+| `SaysAI.Teacher.Application` | Service contracts, request and result types, and signed-in teacher context. |
+| `SaysAI.Teacher.Data` | PostgreSQL mappings and migrations, account and class services, and service registration. |
+| `SaysAI.Teacher.Tests` | Input validation and PostgreSQL integration checks. |
+
+- The frontend can wire `ITeacherAccounts` and `IClassSections` now. Registration creates the profile. Sign-in returns the teacher and establishes the in-memory `TeacherSession`. An unsuccessful sign-in returns `null`. Validation errors expose a message and, when applicable, a field name through `TeacherRequestException`.
+- For registration, middle name is optional. Teacher IDs are text and retain leading zeros. Passwords must be 12 to 128 characters. The class service generates a GUID and a unique, copyable invite code.
+- Assessment backend work starts with `IAssessments` and `IAssessmentResults`. Resolve the signed-in teacher from `TeacherSession` inside each operation and check class ownership before reading or writing assessment data. Convert timestamps to UTC before saving. `EditAssessment` accepts description and deadline. `AssessmentRosterPage.PageSize` is 10.
+- The roster comes from class enrollments. An enrolled student with no session has the `NotAttempted` display status. A stored session has `InProgress` or `Submitted` status. Keep the AI evidence and teacher review in their respective records. The scope sheet proposes a validated JSON file as the input for the desktop demo.
+- `IAssessmentDeletion` is registered and ready for the assessment UI. Call `PreviewAsync` to get the count of students with saved answers. Pass the complete returned preview to `ConfirmAsync` only after the teacher confirms. A returned preview means the impact changed and the UI must ask again. A `null` result means the deletion committed, and the UI can refresh the assessment and roster views. Canceling requires only dismissing the confirmation.
+- For assessment edits, result intake, and review writes, begin a PostgreSQL transaction and call `context.LockOwnedAssessmentAsync(assessmentId, teacherId, cancellationToken)` before reading or changing assessment-owned records. Keep the transaction open through the write and commit. Deletion uses the same lock to protect the interval between its final impact check and commit. If a review operation starts with a session ID, resolve its assessment ID, acquire the lock, and then re-read the session before writing.
+
+## Tests
+
+```powershell
+dotnet test
+```
+
+To run the database checks too, set `SAYSAI_TEST_POSTGRES` to a separate, disposable PostgreSQL database before running the command. The tests apply the migration and insert synthetic records for sign-in, ownership, referential integrity, changed-impact confirmation, cascade deletion, and rollback after a failed commit.
+
