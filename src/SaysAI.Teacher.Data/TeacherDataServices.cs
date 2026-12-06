@@ -1,0 +1,42 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.DependencyInjection;
+using SaysAI.Teacher.Application;
+
+namespace SaysAI.Teacher.Data;
+
+public static class TeacherDataServices
+{
+    public const string ConnectionStringVariable = "SAYSAI_POSTGRES";
+
+    public static IServiceCollection AddTeacherData(this IServiceCollection services, string? connectionString)
+    {
+        services.AddDbContextFactory<TeacherDbContext>(options => options.UseNpgsql(RequireConnectionString(connectionString)));
+        services.AddSingleton<TeacherSession>();
+        services.AddSingleton<IPasswordHasher<TeacherAccount>, PasswordHasher<TeacherAccount>>();
+        services.AddTransient<ITeacherAccounts, PostgresTeacherAccounts>();
+        services.AddTransient<IClassSections, PostgresClassSections>();
+        services.AddTransient<IAssessmentDeletion, PostgresAssessmentDeletion>();
+        return services;
+    }
+
+    internal static string RequireConnectionString(string? connectionString) =>
+        string.IsNullOrWhiteSpace(connectionString)
+            ? throw new InvalidOperationException($"Set {ConnectionStringVariable} to connect to PostgreSQL.")
+            : connectionString;
+}
+
+public sealed class TeacherDbContextFactory : IDesignTimeDbContextFactory<TeacherDbContext>
+{
+    public TeacherDbContext CreateDbContext(string[] args)
+    {
+        var connectionString = Environment.GetEnvironmentVariable(TeacherDataServices.ConnectionStringVariable);
+
+        var options = new DbContextOptionsBuilder<TeacherDbContext>()
+            .UseNpgsql(TeacherDataServices.RequireConnectionString(connectionString))
+            .Options;
+
+        return new TeacherDbContext(options);
+    }
+}

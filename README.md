@@ -39,4 +39,3 @@ dotnet test
 ```
 
 To run the database checks too, set `SAYSAI_TEST_POSTGRES` to a separate, disposable PostgreSQL database before running the command. The tests apply the migration and insert synthetic records for sign-in, ownership, referential integrity, changed-impact confirmation, cascade deletion, and rollback after a failed commit.
-

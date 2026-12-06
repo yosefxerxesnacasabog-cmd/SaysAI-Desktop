@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SaysAI.Teacher.Application/SaysAI.Teacher.Application.csproj" />
+    <Project Path="src/SaysAI.Teacher.Data/SaysAI.Teacher.Data.csproj" />
+    <Project Path="src/SaysAI.Teacher.Desktop/SaysAI.Teacher.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SaysAI.Teacher.Tests/SaysAI.Teacher.Tests.csproj" />
+  </Folder>
+</Solution>
