@@ -37,6 +37,27 @@ public sealed class TeacherServiceTests
         await Assert.ThrowsAsync<TeacherRequestException>(() => sections.ListAsync());
         await Assert.ThrowsAsync<TeacherRequestException>(() => sections.CreateAsync(new("A", "Science", "10")));
     }
+
+    [Fact]
+    public async Task Rubric_creation_rejects_empty_criteria_and_precision_loss_before_accessing_postgres()
+    {
+        using var services = new ServiceCollection()
+            .AddTeacherData("Host=127.0.0.1;Port=1;Database=unavailable;Timeout=1")
+            .BuildServiceProvider();
+        var rubrics = services.GetRequiredService<IReusableRubrics>();
+        await Assert.ThrowsAsync<TeacherRequestException>(() => rubrics.ListAsync());
+        await Assert.ThrowsAsync<TeacherRequestException>(() => rubrics.GetAsync(Guid.NewGuid()));
+        await Assert.ThrowsAsync<TeacherRequestException>(() => rubrics.CreateAsync(new("Oral review", [])));
+
+        services.GetRequiredService<TeacherSession>().SignIn(
+            new TeacherIdentity(Guid.NewGuid(), "teacher@gmail.com", "0001", "Test", null, "Teacher"));
+
+        var empty = await Assert.ThrowsAsync<TeacherRequestException>(() => rubrics.CreateAsync(new("Oral review", [])));
+        Assert.Equal("Criteria", empty.Field);
+        var precision = await Assert.ThrowsAsync<TeacherRequestException>(() => rubrics.CreateAsync(
+            new("Oral review", [new("Clarity", "Explains the idea", 0.001m)])));
+        Assert.Equal("Criteria[0].MaxPoints", precision.Field);
+    }
 }
 
 public sealed class TeacherPostgresTests(PostgresFixture database) : IClassFixture<PostgresFixture>
@@ -93,6 +114,33 @@ public sealed class TeacherPostgresTests(PostgresFixture database) : IClassFixtu
         Assert.Equal(other, Assert.Single(await secondSections.ListAsync()));
         Assert.NotEqual(owned.InviteCode, other.InviteCode);
         Assert.Matches("^[A-Z2-9]{10}$", owned.InviteCode);
+    }
+
+    [PostgresFact]
+    public async Task Reusable_rubric_persists_in_order_and_is_private_to_its_teacher()
+    {
+        using var original = database.NewServices();
+        var teacher = await RegisterAndSignIn(original);
+        RubricCriterionInput[] criteria =
+        [
+            new("Understanding", "Explains the concept", 10),
+            new("Clarity", "Organizes the response", 5.25m)
+        ];
+        var created = await original.GetRequiredService<IReusableRubrics>().CreateAsync(new(" Oral review ", criteria));
+
+        using var reopened = database.NewServices();
+        reopened.GetRequiredService<TeacherSession>().SignIn(teacher);
+        var library = reopened.GetRequiredService<IReusableRubrics>();
+        Assert.Equal(new ReusableRubricSummary(created.Id, "Oral review"), Assert.Single(await library.ListAsync()));
+        var stored = await library.GetAsync(created.Id);
+        Assert.Equal("Oral review", stored.Title);
+        Assert.Equal<RubricCriterionInput>(criteria, stored.Criteria);
+
+        using var other = database.NewServices();
+        await RegisterAndSignIn(other);
+        var otherLibrary = other.GetRequiredService<IReusableRubrics>();
+        Assert.Empty(await otherLibrary.ListAsync());
+        await Assert.ThrowsAsync<TeacherRequestException>(() => otherLibrary.GetAsync(created.Id));
     }
 
     [PostgresFact]

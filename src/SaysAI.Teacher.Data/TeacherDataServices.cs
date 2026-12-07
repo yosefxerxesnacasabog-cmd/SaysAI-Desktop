@@ -17,6 +17,7 @@ public static class TeacherDataServices
         services.AddSingleton<IPasswordHasher<TeacherAccount>, PasswordHasher<TeacherAccount>>();
         services.AddTransient<ITeacherAccounts, PostgresTeacherAccounts>();
         services.AddTransient<IClassSections, PostgresClassSections>();
+        services.AddTransient<IReusableRubrics, PostgresReusableRubrics>();
         services.AddTransient<IAssessmentDeletion, PostgresAssessmentDeletion>();
         return services;
     }

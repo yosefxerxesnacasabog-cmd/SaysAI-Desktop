@@ -22,11 +22,13 @@ Use the real credentials only in your local environment. The desktop currently o
 | --- | --- |
 | `SaysAI.Teacher.Desktop` | Avalonia views and ViewModels. `App.Services` exposes the composition root. |
 | `SaysAI.Teacher.Application` | Service contracts, request and result types, and signed-in teacher context. |
-| `SaysAI.Teacher.Data` | PostgreSQL mappings and migrations, account and class services, and service registration. |
+| `SaysAI.Teacher.Data` | PostgreSQL mappings and migrations, account, class and rubric services, and service registration. |
 | `SaysAI.Teacher.Tests` | Input validation and PostgreSQL integration checks. |
 
 - The frontend can wire `ITeacherAccounts` and `IClassSections` now. Registration creates the profile. Sign-in returns the teacher and establishes the in-memory `TeacherSession`. An unsuccessful sign-in returns `null`. Validation errors expose a message and, when applicable, a field name through `TeacherRequestException`.
 - For registration, middle name is optional. Teacher IDs are text and retain leading zeros. Passwords must be 12 to 128 characters. The class service generates a GUID and a unique, copyable invite code.
+- The Rubric Library uses `IReusableRubrics.CreateAsync` to save a title and ordered criteria, `ListAsync` to populate the picker, and `GetAsync` to open or preview a rubric. Each operation uses the signed-in teacher. A criterion requires a name, description, and positive points with up to two decimal places.
+- On assessment creation, load a selected rubric through `IReusableRubrics.GetAsync` and use its `Criteria` as the inputs to `CreateAssessment`. The assessment service should persist them as new assessment-owned criterion records. Rubric templates are saved independently of assessments and stay available when an assessment is deleted.
 - Assessment backend work starts with `IAssessments` and `IAssessmentResults`. Resolve the signed-in teacher from `TeacherSession` inside each operation and check class ownership before reading or writing assessment data. Convert timestamps to UTC before saving. `EditAssessment` accepts description and deadline. `AssessmentRosterPage.PageSize` is 10.
 - The roster comes from class enrollments. An enrolled student with no session has the `NotAttempted` display status. A stored session has `InProgress` or `Submitted` status. Keep the AI evidence and teacher review in their respective records. The scope sheet proposes a validated JSON file as the input for the desktop demo.
 - `IAssessmentDeletion` is registered and ready for the assessment UI. Call `PreviewAsync` to get the count of students with saved answers. Pass the complete returned preview to `ConfirmAsync` only after the teacher confirms. A returned preview means the impact changed and the UI must ask again. A `null` result means the deletion committed, and the UI can refresh the assessment and roster views. Canceling requires only dismissing the confirmation.
@@ -38,4 +40,4 @@ Use the real credentials only in your local environment. The desktop currently o
 dotnet test
 ```
 
-To run the database checks too, set `SAYSAI_TEST_POSTGRES` to a separate, disposable PostgreSQL database before running the command. The tests apply the migration and insert synthetic records for sign-in, ownership, referential integrity, changed-impact confirmation, cascade deletion, and rollback after a failed commit.
+To run the database checks too, set `SAYSAI_TEST_POSTGRES` to a separate, disposable PostgreSQL database before running the command. The tests apply the migrations and insert synthetic records for sign-in, ownership, reusable rubric persistence, referential integrity, changed-impact confirmation, cascade deletion, and rollback after a failed commit.
