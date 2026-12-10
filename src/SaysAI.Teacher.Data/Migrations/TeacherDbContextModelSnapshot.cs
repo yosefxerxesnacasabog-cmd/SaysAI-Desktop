@@ -217,6 +217,56 @@ namespace SaysAI.Teacher.Data.Migrations
                     b.ToTable("learning_materials", (string)null);
                 });
 
+            modelBuilder.Entity("SaysAI.Teacher.Data.ReusableRubric", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId");
+
+                    b.ToTable("reusable_rubrics", (string)null);
+                });
+
+            modelBuilder.Entity("SaysAI.Teacher.Data.ReusableRubricCriterion", b =>
+                {
+                    b.Property<Guid>("RubricId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("MaxPoints")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("RubricId", "Position");
+
+                    b.ToTable("reusable_rubric_criteria", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reusable_rubric_max_points", "\"MaxPoints\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("SaysAI.Teacher.Data.RubricCriterion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -471,6 +521,24 @@ namespace SaysAI.Teacher.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SaysAI.Teacher.Data.ReusableRubric", b =>
+                {
+                    b.HasOne("SaysAI.Teacher.Data.TeacherAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SaysAI.Teacher.Data.ReusableRubricCriterion", b =>
+                {
+                    b.HasOne("SaysAI.Teacher.Data.ReusableRubric", null)
+                        .WithMany("Criteria")
+                        .HasForeignKey("RubricId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SaysAI.Teacher.Data.RubricCriterion", b =>
                 {
                     b.HasOne("SaysAI.Teacher.Data.Assessment", null)
@@ -519,6 +587,11 @@ namespace SaysAI.Teacher.Data.Migrations
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SaysAI.Teacher.Data.ReusableRubric", b =>
+                {
+                    b.Navigation("Criteria");
                 });
 #pragma warning restore 612, 618
         }

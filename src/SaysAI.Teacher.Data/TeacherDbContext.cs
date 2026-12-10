@@ -9,6 +9,7 @@ public sealed class TeacherDbContext(DbContextOptions<TeacherDbContext> options)
     public DbSet<Student> Students => Set<Student>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<Assessment> Assessments => Set<Assessment>();
+    public DbSet<ReusableRubric> ReusableRubrics => Set<ReusableRubric>();
     public DbSet<RubricCriterion> RubricCriteria => Set<RubricCriterion>();
     public DbSet<AssessmentQuestion> AssessmentQuestions => Set<AssessmentQuestion>();
     public DbSet<LearningMaterial> LearningMaterials => Set<LearningMaterial>();
@@ -64,6 +65,23 @@ public sealed class TeacherDbContext(DbContextOptions<TeacherDbContext> options)
             assessment.HasAlternateKey(x => new { x.Id, x.ClassSectionId });
             assessment.Property(x => x.Title).HasMaxLength(160);
             assessment.HasOne<ClassSection>().WithMany().HasForeignKey(x => x.ClassSectionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        model.Entity<ReusableRubric>(rubric =>
+        {
+            rubric.ToTable("reusable_rubrics");
+            rubric.Property(x => x.Title).HasMaxLength(160);
+            rubric.HasOne<TeacherAccount>().WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            rubric.HasMany(x => x.Criteria).WithOne().HasForeignKey(x => x.RubricId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        model.Entity<ReusableRubricCriterion>(criterion =>
+        {
+            criterion.ToTable("reusable_rubric_criteria", rules => rules.HasCheckConstraint(
+                "ck_reusable_rubric_max_points", "\"MaxPoints\" > 0"));
+            criterion.HasKey(x => new { x.RubricId, x.Position });
+            criterion.Property(x => x.Name).HasMaxLength(120);
+            criterion.Property(x => x.MaxPoints).HasPrecision(10, 2);
         });
 
         model.Entity<RubricCriterion>(criterion =>

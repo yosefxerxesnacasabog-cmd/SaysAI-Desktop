@@ -45,6 +45,23 @@ public sealed class Assessment
     public DateTimeOffset Deadline { get; set; }
 }
 
+public sealed class ReusableRubric
+{
+    public Guid Id { get; set; }
+    public Guid TeacherId { get; set; }
+    public required string Title { get; set; }
+    public List<ReusableRubricCriterion> Criteria { get; } = [];
+}
+
+public sealed class ReusableRubricCriterion
+{
+    public Guid RubricId { get; set; }
+    public int Position { get; set; }
+    public required string Name { get; set; }
+    public required string Description { get; set; }
+    public decimal MaxPoints { get; set; }
+}
+
 public sealed class RubricCriterion
 {
     public Guid Id { get; set; }
