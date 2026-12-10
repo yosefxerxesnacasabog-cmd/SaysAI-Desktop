@@ -16,6 +16,8 @@ dotnet run --project src/SaysAI.Teacher.Desktop -- --frontend-demo
 
 The development banner identifies the fixture. Accounts, classes, and reusable rubrics still use PostgreSQL. The fixture stores assessments and teacher decisions in memory and resets on process exit. It generates 11 fictional students for every assessment. Use a disposable database for rehearsal.
 
+The desktop uses the supplied SaysAI logo and the prototype's cream sidebar, mint panels, green navigation, and gold evidence accents. The dashboard counts class sections and assessments from the connected services. Assessment setup groups details, rubric criteria, and questions into separate panels and marks invalid inputs in place. Attempted results have Details, Rubric Result, and Conversation tabs. The AI summary and final decision stack below the tabs on narrower windows.
+
 ## Screens and service bindings
 
 | Screen or action | Binding and status |

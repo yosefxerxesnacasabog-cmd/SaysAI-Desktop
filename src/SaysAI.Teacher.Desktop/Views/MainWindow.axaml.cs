@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SaysAI.Teacher.Application;
@@ -25,6 +26,26 @@ public partial class MainWindow : Window
                         Dispatcher.UIThread.Post(PageScroll.ScrollToHome, DispatcherPriority.Loaded);
                 };
         };
+    }
+
+    private async void PickClass(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is WorkspaceViewModel { Busy: false } workspace &&
+            sender is Button { DataContext: ClassSectionDetails section })
+        {
+            ClassMenu.Flyout?.Hide();
+            await workspace.OpenClassCommand.ExecuteAsync(section);
+        }
+    }
+
+    private async void OpenParticipation(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is not WorkspaceViewModel { Busy: false, ActiveAssessment: not null } workspace)
+            return;
+        if (!workspace.OnAssessment)
+            await workspace.BackToAssessmentCommand.ExecuteAsync(null);
+
+        Dispatcher.UIThread.Post(() => ParticipationHeading.BringIntoView(), DispatcherPriority.Loaded);
     }
 
     internal async Task CopyTextAsync(string text)

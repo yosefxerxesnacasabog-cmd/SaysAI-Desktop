@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,6 +35,8 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string sectionName = "";
     [ObservableProperty] private string subject = "";
     [ObservableProperty] private string gradeLevel = "";
+
+    public bool HasDashboardAssessments => ActiveClass is not null && AssessmentsLoaded && HasAssessments;
 
     [RelayCommand]
     private void ShowRegistration()
@@ -96,15 +99,36 @@ public partial class WorkspaceViewModel
 
     private async Task LoadClassesAsync()
     {
-        Navigate(Screen.Classes, "Your classes", "Select a class to manage its assessments.");
+        Navigate(Screen.Classes, $"Welcome back, {Teacher?.FirstName}!", "Select a class to manage its oral assessments.");
         ClassesLoaded = false;
         Classes = [];
         Classes = await sections.ListAsync();
         ClassesLoaded = true;
+
+        if (assessments is not null && ActiveClass is { } section)
+        {
+            if (!Classes.Any(item => item.Id == section.Id))
+            {
+                ActiveClass = null;
+                ClearAssessmentSelection();
+                AssessmentList = [];
+                AssessmentsLoaded = false;
+                return;
+            }
+
+            AssessmentsLoaded = false;
+            AssessmentList = (await assessments.ListAsync(section.Id)).OrderBy(item => item.Deadline).ToArray();
+            AssessmentsLoaded = true;
+        }
     }
 
     [RelayCommand]
-    private void AddClass() => AddingClass = true;
+    private void AddClass()
+    {
+        if (!OnClasses)
+            Navigate(Screen.Classes, $"Welcome back, {Teacher?.FirstName}!", "Select a class to manage its oral assessments.");
+        AddingClass = true;
+    }
 
     [RelayCommand]
     private void CancelClass() => ClearClassDraft();

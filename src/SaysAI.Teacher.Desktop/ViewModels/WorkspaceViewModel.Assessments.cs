@@ -16,16 +16,23 @@ public partial class WorkspaceViewModel
     private readonly IAssessmentDeletion deletion;
     private readonly Dictionary<Guid, CreateAssessment> createdContent = [];
 
-    [ObservableProperty] private ClassSectionDetails? activeClass;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
+    private ClassSectionDetails? activeClass;
     [ObservableProperty] private IReadOnlyList<AssessmentSummary> assessmentList = [];
-    [ObservableProperty] private bool assessmentsLoaded;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
+    private bool assessmentsLoaded;
     [ObservableProperty] private AssessmentSummary? activeAssessment;
     [ObservableProperty] private CreateAssessment? assessmentContent;
     [ObservableProperty] private string assessmentTitle = "";
     [ObservableProperty] private string assessmentDescription = "";
     [ObservableProperty] private DateTimeOffset? deadlineDate;
     [ObservableProperty] private TimeSpan? deadlineTime;
-    [ObservableProperty] private string questionLines = "";
+    [ObservableProperty] private string? assessmentTitleError;
+    [ObservableProperty] private string? assessmentDescriptionError;
+    [ObservableProperty] private string? deadlineError;
+    [ObservableProperty] private string? questionsError;
     [ObservableProperty] private bool editingAssessment;
     [ObservableProperty] private AssessmentDeletePreview? deletePreview;
     [ObservableProperty] private string? deletePrompt;
@@ -34,12 +41,17 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private ReusableRubricDetails? selectedRubric;
 
     public ObservableCollection<LearningMaterialInput> Materials { get; } = [];
+    public ObservableCollection<QuestionDraft> Questions { get; } = [new()];
     public bool HasAssessments => assessments is not null;
     public bool UsingCustomCriteria => SelectedRubric is null;
     public string? DeadlineDisplay => ActiveAssessment is { } item ? FormatManila(item.Deadline) : null;
 
     partial void OnSelectedRubricChanged(ReusableRubricDetails? value) => OnPropertyChanged(nameof(UsingCustomCriteria));
     partial void OnActiveAssessmentChanged(AssessmentSummary? value) => OnPropertyChanged(nameof(DeadlineDisplay));
+    partial void OnAssessmentTitleChanged(string value) => AssessmentTitleError = null;
+    partial void OnAssessmentDescriptionChanged(string value) => AssessmentDescriptionError = null;
+    partial void OnDeadlineDateChanged(DateTimeOffset? value) => DeadlineError = null;
+    partial void OnDeadlineTimeChanged(TimeSpan? value) => DeadlineError = null;
 
     internal static string FormatManila(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, Manila).ToString("f") + " (Manila)";
 
@@ -70,14 +82,17 @@ public partial class WorkspaceViewModel
     private Task AddAssessmentAsync() => RunAsync(async () =>
     {
         if (ActiveClass is null) return;
-        AssessmentTitle = AssessmentDescription = QuestionLines = "";
+        AssessmentTitle = AssessmentDescription = "";
+        Questions.Clear();
+        Questions.Add(new QuestionDraft());
+        ClearAssessmentErrors();
         DeadlineDate = null;
         DeadlineTime = null;
         CriteriaEditor = new CriteriaEditor();
         Materials.Clear();
         UseCustomCriteria();
         AssessmentRubrics = [];
-        Navigate(Screen.NewAssessment, "Add assessment", ActiveClass.SectionName);
+        Navigate(Screen.NewAssessment, "Create New Oral Assessment", "Set up the assessment, scoring rubric, and questions.");
         await LoadRubricChoicesAsync();
     });
 
@@ -117,22 +132,43 @@ public partial class WorkspaceViewModel
     private void RemoveMaterial(LearningMaterialInput material) => Materials.Remove(material);
 
     [RelayCommand]
+    private void AddQuestion()
+    {
+        QuestionsError = null;
+        Questions.Add(new QuestionDraft());
+    }
+
+    [RelayCommand]
+    private void RemoveQuestion(QuestionDraft? question)
+    {
+        if (question is not null)
+            Questions.Remove(question);
+    }
+
+    [RelayCommand]
     private Task SaveAssessmentAsync() => RunAsync(async () =>
     {
         if (assessments is null || ActiveClass is null)
             throw new TeacherRequestException("Assessment creation is waiting for the assessment service.");
-        if (string.IsNullOrWhiteSpace(AssessmentTitle))
-            throw new TeacherRequestException("Enter an assessment title.");
         if (RubricToPreview is { } choice && choice.Id != SelectedRubric?.Id)
             throw new TeacherRequestException("Preview the newly selected rubric or switch to custom criteria before saving.");
 
-        var questions = QuestionLines.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => new AssessmentQuestionInput(line)).ToArray();
-        if (questions.Length == 0)
-            throw new TeacherRequestException("Enter at least one question.");
+        AssessmentTitleError = string.IsNullOrWhiteSpace(AssessmentTitle) ? "Title is required." : null;
+        ValidateDescriptionAndDeadline();
+        QuestionsError = Questions.Count == 0 ? "Add at least one question." : null;
+        foreach (var question in Questions)
+            question.Error = string.IsNullOrWhiteSpace(question.Text) ? "Question is required." : null;
+        var criteria = SelectedRubric?.Criteria ?? CriteriaEditor.Validate();
+        if (AssessmentTitleError is not null || AssessmentDescriptionError is not null || DeadlineError is not null ||
+            QuestionsError is not null || Questions.Any(question => question.Error is not null) || criteria is null)
+        {
+            Error = "Review the highlighted fields before saving.";
+            return;
+        }
 
-        var request = new CreateAssessment(AssessmentTitle.Trim(), ReadDescription(), ReadDeadline(),
-            SelectedRubric?.Criteria ?? CriteriaEditor.Read(), questions, Materials.ToArray());
+        var questions = Questions.Select(question => new AssessmentQuestionInput(question.Text.Trim())).ToArray();
+        var request = new CreateAssessment(AssessmentTitle.Trim(), AssessmentDescription.Trim(), ReadDeadline(),
+            criteria, questions, Materials.ToArray());
         var saved = await assessments.CreateAsync(ActiveClass.Id, request);
         createdContent[saved.Id] = request;
         Materials.Clear();
@@ -167,6 +203,7 @@ public partial class WorkspaceViewModel
         AssessmentDescription = item.Description;
         DeadlineDate = local;
         DeadlineTime = local.TimeOfDay;
+        ClearAssessmentErrors();
         EditingAssessment = true;
     }
 
@@ -177,7 +214,10 @@ public partial class WorkspaceViewModel
     private Task SaveEditAsync() => RunAsync(async () =>
     {
         if (assessments is null || ActiveAssessment is not { } item) return;
-        ActiveAssessment = await assessments.EditAsync(item.Id, new EditAssessment(ReadDescription(), ReadDeadline()));
+        ValidateDescriptionAndDeadline();
+        if (AssessmentDescriptionError is not null || DeadlineError is not null)
+            return;
+        ActiveAssessment = await assessments.EditAsync(item.Id, new EditAssessment(AssessmentDescription.Trim(), ReadDeadline()));
         EditingAssessment = false;
         Notice = "Description and deadline saved.";
     });
@@ -228,18 +268,17 @@ public partial class WorkspaceViewModel
             "Deleting this assessment permanently removes its questions, materials, criteria, and student results.";
     }
 
-    private string ReadDescription()
+    private void ValidateDescriptionAndDeadline()
     {
-        if (string.IsNullOrWhiteSpace(AssessmentDescription))
-            throw new TeacherRequestException("Enter an assessment description.");
-        return AssessmentDescription.Trim();
+        AssessmentDescriptionError = string.IsNullOrWhiteSpace(AssessmentDescription) ? "Description is required." : null;
+        DeadlineError = DeadlineDate is null || DeadlineTime is null ? "Select a deadline date and time in Manila." : null;
     }
+
+    private void ClearAssessmentErrors() => AssessmentTitleError = AssessmentDescriptionError = DeadlineError = QuestionsError = null;
 
     private DateTimeOffset ReadDeadline()
     {
-        if (DeadlineDate is not { } date || DeadlineTime is not { } time)
-            throw new TeacherRequestException("Select a deadline date and time in Manila.");
-        var local = date.Date + time;
+        var local = DeadlineDate!.Value.Date + DeadlineTime!.Value;
         return new DateTimeOffset(local, Manila.GetUtcOffset(local)).ToUniversalTime();
     }
 
@@ -263,7 +302,17 @@ public partial class WorkspaceViewModel
         UseCustomCriteria();
         Materials.Clear();
         CriteriaEditor = new CriteriaEditor();
-        AssessmentTitle = AssessmentDescription = QuestionLines = Feedback = FinalPoints = "";
+        AssessmentTitle = AssessmentDescription = Feedback = FinalPoints = "";
+        Questions.Clear();
+        ClearAssessmentErrors();
         createdContent.Clear();
     }
+}
+
+public partial class QuestionDraft : ViewModelBase
+{
+    [ObservableProperty] private string text = "";
+    [ObservableProperty] private string? error;
+
+    partial void OnTextChanged(string value) => Error = null;
 }

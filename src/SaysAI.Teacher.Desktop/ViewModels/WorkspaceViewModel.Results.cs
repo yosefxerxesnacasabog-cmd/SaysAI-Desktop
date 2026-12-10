@@ -16,6 +16,7 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private StudentAssessmentResult? result;
     [ObservableProperty] private string finalPoints = "";
     [ObservableProperty] private string feedback = "";
+    [ObservableProperty] private int resultTabIndex;
 
     public bool HasResults => results is not null;
     public bool HasPreviousPage => Roster?.Page > 1;
@@ -27,6 +28,23 @@ public partial class WorkspaceViewModel
     public bool HasAttempt => Result?.SessionId is not null && Result.Student.Status != AttemptStatus.NotAttempted;
     public bool CanReview => HasAttempt && Result?.Student.Status == AttemptStatus.Submitted;
     public string? ResultStatus => Result is { } item ? StatusLabel(item.Student.Status) : null;
+    public string ResultInitials => Result is { } item ? Initials(item.Student.StudentName) : "";
+    public bool CanUseSuggestedPoints => CanReview && Result?.AiSuggestedPoints is not null;
+    public string? AiScoreLabel
+    {
+        get
+        {
+            if (AiPointsWithTotal is { } score)
+                return (score.Points / score.Total).ToString("0.##%", CultureInfo.CurrentCulture);
+            return Result?.AiSuggestedPoints is { } points ? $"{points:0.##} pts" : null;
+        }
+    }
+    public string? AiPointsBreakdown => AiPointsWithTotal is { } score ? $"{score.Points:0.##} / {score.Total:0.##} pts" : null;
+    private (decimal Points, decimal Total)? AiPointsWithTotal =>
+        Result?.AiSuggestedPoints is { } points && AssessmentContent?.Criteria.Sum(criterion => criterion.MaxPoints) is > 0 and var total &&
+        points >= 0 && points <= total ? (points, total) : null;
+    public string? AttemptDuration => Result is { StartedAt: { } start, SubmittedAt: { } end } && end >= start
+        ? (end - start).ToString(@"hh\:mm\:ss") : null;
     public string? StartedDisplay => Result?.StartedAt is { } started ? FormatManila(started) : null;
     public string? SubmittedDisplay => Result?.SubmittedAt is { } submitted ? FormatManila(submitted) : null;
     public string? ReviewedDisplay => Result?.Decision is { } decision ? FormatManila(decision.ReviewedAt) : null;
@@ -51,6 +69,11 @@ public partial class WorkspaceViewModel
         OnPropertyChanged(nameof(HasAttempt));
         OnPropertyChanged(nameof(CanReview));
         OnPropertyChanged(nameof(ResultStatus));
+        OnPropertyChanged(nameof(ResultInitials));
+        OnPropertyChanged(nameof(CanUseSuggestedPoints));
+        OnPropertyChanged(nameof(AiScoreLabel));
+        OnPropertyChanged(nameof(AiPointsBreakdown));
+        OnPropertyChanged(nameof(AttemptDuration));
         OnPropertyChanged(nameof(StartedDisplay));
         OnPropertyChanged(nameof(SubmittedDisplay));
         OnPropertyChanged(nameof(ReviewedDisplay));
@@ -78,9 +101,10 @@ public partial class WorkspaceViewModel
     {
         if (results is null || ActiveAssessment is not { } item || row is null) return;
         Result = await results.GetAsync(item.Id, row.StudentId);
+        ResultTabIndex = 0;
         FinalPoints = Result.Decision?.FinalPoints.ToString(CultureInfo.CurrentCulture) ?? "";
         Feedback = Result.Decision?.Feedback ?? "";
-        Navigate(Screen.Result, row.StudentName, item.Title);
+        Navigate(Screen.Result, "Assessment Result", item.Title);
     });
 
     [RelayCommand]
@@ -92,6 +116,13 @@ public partial class WorkspaceViewModel
         Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
         await ReadRosterAsync(Roster?.Page ?? 1);
     });
+
+    [RelayCommand]
+    private void UseSuggestedPoints()
+    {
+        if (CanUseSuggestedPoints && Result?.AiSuggestedPoints is { } points)
+            FinalPoints = points.ToString("G29", CultureInfo.CurrentCulture);
+    }
 
     [RelayCommand]
     private Task SaveDecisionAsync() => RunAsync(async () =>

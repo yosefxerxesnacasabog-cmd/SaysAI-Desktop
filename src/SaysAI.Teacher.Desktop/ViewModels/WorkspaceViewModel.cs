@@ -52,8 +52,26 @@ public partial class WorkspaceViewModel : ViewModelBase
     public bool OnNewAssessment => screen == Screen.NewAssessment;
     public bool OnAssessment => screen == Screen.Assessment;
     public bool OnResult => screen == Screen.Result;
+    public bool OnAssessmentNavigation => OnAssessments || OnNewAssessment || OnAssessment;
+    public bool OnRubricNavigation => OnRubrics || OnNewRubric || OnRubric;
+    public string TeacherName => Teacher is { } identity ? $"{identity.FirstName} {identity.LastName}" : "";
+    public string TeacherInitials => Teacher is { } identity
+        ? Initials($"{identity.FirstName} {identity.LastName}")
+        : "";
 
-    partial void OnTeacherChanged(TeacherIdentity? value) => OnPropertyChanged(nameof(IsSignedIn));
+    internal static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0) return "";
+        return (words.Length == 1 ? words[0][..1] : $"{words[0][0]}{words[^1][0]}").ToUpperInvariant();
+    }
+
+    partial void OnTeacherChanged(TeacherIdentity? value)
+    {
+        OnPropertyChanged(nameof(IsSignedIn));
+        OnPropertyChanged(nameof(TeacherName));
+        OnPropertyChanged(nameof(TeacherInitials));
+    }
 
     private void Navigate(Screen target, string title, string? description = null)
     {
@@ -70,7 +88,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     [
         nameof(OnSignIn), nameof(OnRegistration), nameof(OnClasses), nameof(OnRubrics),
         nameof(OnNewRubric), nameof(OnRubric), nameof(OnAssessments), nameof(OnNewAssessment),
-        nameof(OnAssessment), nameof(OnResult)
+        nameof(OnAssessment), nameof(OnResult), nameof(OnAssessmentNavigation), nameof(OnRubricNavigation)
     ];
 
     private async Task RunAsync(Func<Task> operation)

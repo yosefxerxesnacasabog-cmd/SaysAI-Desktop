@@ -39,7 +39,13 @@ public partial class WorkspaceViewModel
         if (string.IsNullOrWhiteSpace(RubricTitle))
             throw new TeacherRequestException("Enter a rubric title.");
 
-        ShowRubric(await rubrics.CreateAsync(new CreateReusableRubric(RubricTitle, CriteriaEditor.Read())));
+        var criteria = CriteriaEditor.Validate();
+        if (criteria is null)
+        {
+            Error = "Review the highlighted criteria before saving.";
+            return;
+        }
+        ShowRubric(await rubrics.CreateAsync(new CreateReusableRubric(RubricTitle, criteria)));
         Notice = "Rubric saved to your library.";
     });
 

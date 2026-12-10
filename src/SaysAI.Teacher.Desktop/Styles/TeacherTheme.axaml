@@ -1,0 +1,219 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <SolidColorBrush x:Key="WorkspaceBrush" Color="#EFFCF0"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#FCFBEC"/>
+        <SolidColorBrush x:Key="InkBrush" Color="#12382F"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#4F7166"/>
+        <SolidColorBrush x:Key="DarkGreenBrush" Color="#034721"/>
+        <SolidColorBrush x:Key="GreenBrush" Color="#007436"/>
+        <SolidColorBrush x:Key="MintBrush" Color="#D8F1DF"/>
+        <SolidColorBrush x:Key="SectionBrush" Color="#CDEAD6"/>
+        <SolidColorBrush x:Key="LineBrush" Color="#C9E0D1"/>
+        <SolidColorBrush x:Key="GoldBrush" Color="#FFC628"/>
+        <SolidColorBrush x:Key="PaleGoldBrush" Color="#FFEDB1"/>
+        <SolidColorBrush x:Key="ErrorBrush" Color="#A32B37"/>
+        <SolidColorBrush x:Key="ErrorFillBrush" Color="#FFF2F3"/>
+    </Styles.Resources>
+
+    <Style Selector="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="TextBlock.brand">
+        <Setter Property="Foreground" Value="{StaticResource DarkGreenBrush}"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="TextBlock.section">
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.count">
+        <Setter Property="FontSize" Value="33"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+    <Style Selector="TextBlock.score">
+        <Setter Property="FontSize" Value="30"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource GreenBrush}"/>
+    </Style>
+    <Style Selector="TextBlock.error">
+        <Setter Property="Foreground" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="TextBlock.avatar">
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style Selector="Border.sidebar">
+        <Setter Property="Background" Value="{StaticResource SidebarBrush}"/>
+        <Setter Property="CornerRadius" Value="0,18,18,0"/>
+        <Setter Property="BoxShadow" Value="2 2 8 0 #22013B22"/>
+    </Style>
+    <Style Selector="Border.card, Border.panel">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="BoxShadow" Value="0 4 9 0 #1A12382F"/>
+    </Style>
+    <Style Selector="Border.card">
+        <Setter Property="Padding" Value="18"/>
+    </Style>
+    <Style Selector="Border.band">
+        <Setter Property="Background" Value="{StaticResource SectionBrush}"/>
+        <Setter Property="Padding" Value="17,11"/>
+        <Setter Property="CornerRadius" Value="12,12,0,0"/>
+    </Style>
+    <Style Selector="Border.tableHeader">
+        <Setter Property="Background" Value="#F1FCE8"/>
+        <Setter Property="Padding" Value="16,10"/>
+    </Style>
+    <Style Selector="Border.tableRow">
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style Selector="Border.avatar">
+        <Setter Property="Background" Value="#075A43"/>
+        <Setter Property="CornerRadius" Value="100"/>
+    </Style>
+    <Style Selector="Border.message">
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+    </Style>
+    <Style Selector="Border.avatar.prompt, Border.message.prompt">
+        <Setter Property="Background" Value="{StaticResource PaleGoldBrush}"/>
+    </Style>
+    <Style Selector="Border.avatar.prompt TextBlock.avatar">
+        <Setter Property="Foreground" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
+    <Style Selector="Border.badge">
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="Border.badge.pending">
+        <Setter Property="Background" Value="{StaticResource PaleGoldBrush}"/>
+    </Style>
+    <Style Selector="Border.decision">
+        <Setter Property="Background" Value="{StaticResource WorkspaceBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}"/>
+        <Setter Property="BorderThickness" Value="1.5"/>
+        <Setter Property="CornerRadius" Value="10"/>
+    </Style>
+
+    <Style Selector="Button">
+        <Setter Property="Padding" Value="13,8"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{StaticResource GreenBrush}"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource DarkGreenBrush}"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.gold">
+        <Setter Property="Background" Value="{StaticResource GoldBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource GoldBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.gold:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#FFD554"/>
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.nav">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Padding" Value="13,12"/>
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource SectionBrush}"/>
+    </Style>
+    <Style Selector="Button.nav.active">
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
+    <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Background" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
+    <Style Selector="Button.nav:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="#58766C"/>
+        <Setter Property="Background" Value="#E8F2E7"/>
+    </Style>
+    <Style Selector="Button.back">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="3,7"/>
+    </Style>
+    <Style Selector="TextBox, ComboBox">
+        <Setter Property="BorderBrush" Value="#8BB69B"/>
+        <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style Selector="TextBox.invalid">
+        <Setter Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+        <Setter Property="Background" Value="{StaticResource ErrorFillBrush}"/>
+    </Style>
+    <Style Selector="Expander.assessmentContent">
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+    </Style>
+    <Style Selector="TabControl.resultTabs">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="TabItem.resultTab">
+        <Setter Property="Background" Value="{StaticResource SectionBrush}"/>
+        <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="12,12"/>
+        <Setter Property="MinHeight" Value="48"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid RowDefinitions="*,4" Background="{TemplateBinding Background}">
+                    <ContentPresenter Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="{TemplateBinding Padding}"/>
+                    <Border Name="ResultTabIndicator" Grid.Row="1"/>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabItem.resultTab:pointerover">
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+    </Style>
+    <Style Selector="TabItem.resultTab:selected /template/ Border#ResultTabIndicator">
+        <Setter Property="Background" Value="{StaticResource GreenBrush}"/>
+    </Style>
+    <Style Selector="TabItem.resultTab:focus-visible /template/ Border#ResultTabIndicator">
+        <Setter Property="Background" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
+</Styles>
