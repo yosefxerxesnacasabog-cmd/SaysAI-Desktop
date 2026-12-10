@@ -2,7 +2,7 @@
 
 C# and .NET 10 with Avalonia, CommunityToolkit.Mvvm, EF Core, and PostgreSQL. Open `SaysAI.Teacher.slnx` in a .NET 10-compatible IDE.
 
-## Run the starter
+## Run the desktop
 
 Install the .NET 10 SDK and have PostgreSQL running. Create an empty development database for SaysAI and a PostgreSQL login that can create and update tables in it. Set the connection string in the terminal or in your IDE's run environment.
 
@@ -15,6 +15,10 @@ dotnet run --project src/SaysAI.Teacher.Desktop
 ```
 
 Use the real credentials only in your local environment. The app starts at teacher sign-in. See the [frontend handoff](docs/teacher-frontend-handoff.md) for connected screens, the development fixture, and verification steps.
+
+### Run with F5 in Visual Studio
+
+Set `SaysAI.Teacher.Desktop` as the startup project. To make the database setting available to F5, add `SAYSAI_POSTGRES` as a Windows **user** environment variable and restart Visual Studio. A variable set with `$env:SAYSAI_POSTGRES` in a separate PowerShell session is available only to that session and the processes it starts. Run the migrations from a terminal that has the same setting.
 
 ## Team handoff
 
