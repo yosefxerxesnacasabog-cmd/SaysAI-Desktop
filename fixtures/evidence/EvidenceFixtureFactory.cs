@@ -15,7 +15,7 @@ public static class EvidenceFixtureFactory
             "Gala Reed", "Hale Wren", "Iona Brook", "Jori Pine", "Kira Elm"];
         DateTimeOffset start = new(2026, 12, 1, 1, 0, 0, TimeSpan.Zero);
         var students = names.Select((name, i) => new EvidenceStudent($"fictional-student-{i + 1:00}", name,
-            i < 4 ? null : new EvidenceSession($"fictional-session-{i + 1:00}",
+            i < 4 ? null : new EvidenceSession($"fictional-session-{assessmentId:N}-{i + 1:00}",
                 i < 7 ? AttemptStatus.InProgress : AttemptStatus.Submitted, true, start.AddMinutes(i),
                 i < 7 ? null : start.AddMinutes(i + 3),
                 [new(1, TranscriptSpeaker.Prompt, "How does sunlight help a plant?"),

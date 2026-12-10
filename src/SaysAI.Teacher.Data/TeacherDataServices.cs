@@ -21,6 +21,8 @@ public static class TeacherDataServices
         services.AddTransient<IAssessmentDeletion, PostgresAssessmentDeletion>();
         services.AddTransient<IAssessments, PostgresAssessments>();
         services.AddTransient<IAssessmentDetails, PostgresAssessments>();
+        services.AddTransient<IAssessmentEvidenceImport, PostgresAssessmentEvidenceImport>();
+        services.AddTransient<IAssessmentResultReads, PostgresAssessmentResults>();
         return services;
     }
 

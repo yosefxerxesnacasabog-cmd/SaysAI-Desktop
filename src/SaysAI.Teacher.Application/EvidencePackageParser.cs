@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -31,6 +32,9 @@ public static class EvidencePackageParser
         ArgumentNullException.ThrowIfNull(json);
         try
         {
+            if (json.Length > EvidenceIntakeRules.MaximumJsonBytes ||
+                new UTF8Encoding(false, true).GetByteCount(json) > EvidenceIntakeRules.MaximumJsonBytes)
+                return new(null, [new("$", "size", "JSON must not exceed 10,485,760 UTF-8 bytes.")]);
             using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 64 });
             var duplicates = new List<EvidenceValidationError>();
             FindDuplicateProperties(document.RootElement, "$", duplicates);
@@ -39,11 +43,44 @@ public static class EvidencePackageParser
             var errors = EvidencePackageValidator.Validate(package);
             return new(errors.Count == 0 ? package : null, errors);
         }
+        catch (EncoderFallbackException)
+        {
+            return new(null, [new("$", "json", "JSON must contain valid Unicode.")]);
+        }
         catch (JsonException exception)
         {
             // Do not echo source JSON (which could contain credentials or malicious fields).
             return new(null, [new(exception.Path ?? "$", "json", "Invalid JSON shape or value; check required fields, exact names, enum strings, UUIDs, points and timezone-aware timestamps.")]);
         }
+    }
+
+    // Count the typed package's canonical JSON without materializing an unbounded JSON string.
+    internal static bool FitsEncodedLimit(EvidencePackage package)
+    {
+        using var stream = new SizeLimitedStream();
+        try { JsonSerializer.Serialize(stream, package, Options); return true; }
+        catch (SizeLimitException) { return false; }
+    }
+
+    private sealed class SizeLimitException : Exception;
+    private sealed class SizeLimitedStream : Stream
+    {
+        private long size;
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => size;
+        public override long Position { get => size; set => throw new NotSupportedException(); }
+        public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            if (buffer.Length > EvidenceIntakeRules.MaximumJsonBytes - size) throw new SizeLimitException();
+            size += buffer.Length;
+        }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     public static string Serialize(EvidencePackage package)
@@ -55,14 +92,23 @@ public static class EvidencePackageParser
 
     private static void FindDuplicateProperties(JsonElement element, string path, List<EvidenceValidationError> errors)
     {
+        // JsonDocument can defer decoding invalid escaped UTF-16 until a string/name is read.
+        if (element.ValueKind == JsonValueKind.String)
+        {
+            try { _ = element.GetString(); }
+            catch (InvalidOperationException) { throw new JsonException("Invalid Unicode.", path, null, null); }
+        }
         if (element.ValueKind == JsonValueKind.Object)
         {
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var property in element.EnumerateObject())
             {
-                if (!names.Add(property.Name))
+                string name;
+                try { name = property.Name; }
+                catch (InvalidOperationException) { throw new JsonException("Invalid Unicode.", path, null, null); }
+                if (!names.Add(name))
                     errors.Add(new(path, "duplicateProperty", "Duplicate or case-ambiguous object property."));
-                FindDuplicateProperties(property.Value, path + "." + property.Name, errors);
+                FindDuplicateProperties(property.Value, path + "." + name, errors);
             }
         }
         else if (element.ValueKind == JsonValueKind.Array)

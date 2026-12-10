@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SaysAI.Teacher.Application;
 
 /// <summary>Pure structural checks only; does not prove ownership or database referential integrity.</summary>
@@ -6,10 +8,25 @@ public static class EvidencePackageValidator
     public static IReadOnlyList<EvidenceValidationError> Validate(EvidencePackage? package)
     {
         var errors = new List<EvidenceValidationError>();
+        long textBytes = 0;
+        bool sizeReported = false;
         void Error(string path, string message) => errors.Add(new(path, "structure", message));
+        void StoredText(string? text, string path)
+        {
+            if (text is null) return;
+            if (text.Contains('\0')) Error(path, "Text must not contain NUL characters.");
+            try { textBytes += new UTF8Encoding(false, true).GetByteCount(text); }
+            catch (EncoderFallbackException) { Error(path, "Text must contain valid Unicode."); }
+            if (!sizeReported && textBytes > EvidenceIntakeRules.MaximumJsonBytes)
+            {
+                sizeReported = true;
+                Error("$", "Evidence text exceeds the 10 MiB input limit.");
+            }
+        }
         void Id(Guid id, string path) { if (id == Guid.Empty) Error(path, "Supply a nonempty UUID."); }
         void Text(string? text, string path, int limit = int.MaxValue)
         {
+            StoredText(text, path);
             if (string.IsNullOrWhiteSpace(text) || text.Length > limit)
                 Error(path, $"Supply nonblank text of at most {limit} UTF-16 code units.");
         }
@@ -47,6 +64,7 @@ public static class EvidencePackageValidator
             if (s.Status == AttemptStatus.Submitted && (s.SubmittedAt is null || s.SubmittedAt < s.StartedAt))
                 Error(p + ".submittedAt", "Submitted requires a timestamp at or after startedAt.");
             if (s.AiSuggestedPoints is { } total) Points(total, p + ".aiSuggestedPoints");
+            StoredText(s.AiSummary, p + ".aiSummary");
             if (s.Conversation is null) Error(p + ".conversation", "Supply an array, which may be empty.");
             else
             {
@@ -76,6 +94,7 @@ public static class EvidencePackageValidator
                     Id(score.CriterionId, r + ".criterionId");
                     if (!criteria.Add(score.CriterionId)) Error(r + ".criterionId", "Duplicate criterion reference.");
                     Points(score.SuggestedPoints, r + ".suggestedPoints");
+                    StoredText(score.Evidence, r + ".evidence");
                 }
             }
         }
