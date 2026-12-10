@@ -13,6 +13,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     private Screen screen;
     private readonly Func<string, Task> copyText;
     private readonly Func<Task<LearningMaterialInput[]>> pickMaterials;
+    private readonly Func<Task<TeacherIdentity>>? enterPreview;
 
     [ObservableProperty] private bool busy;
     [ObservableProperty] private string? error;
@@ -24,7 +25,8 @@ public partial class WorkspaceViewModel : ViewModelBase
     public WorkspaceViewModel(
         ITeacherAccounts accounts, IClassSections sections, IReusableRubrics rubrics, IAssessmentDeletion deletion,
         IAssessments? assessments, IAssessmentResults? results, bool developmentData, bool databaseConfigured,
-        Func<string, Task> copyText, Func<Task<LearningMaterialInput[]>> pickMaterials)
+        Func<string, Task> copyText, Func<Task<LearningMaterialInput[]>> pickMaterials,
+        Func<Task<TeacherIdentity>>? enterPreview = null)
     {
         this.accounts = accounts;
         this.sections = sections;
@@ -36,11 +38,16 @@ public partial class WorkspaceViewModel : ViewModelBase
         DatabaseConfigured = databaseConfigured;
         this.copyText = copyText;
         this.pickMaterials = pickMaterials;
+        this.enterPreview = enterPreview;
         CriteriaEditor = new CriteriaEditor();
     }
 
     public bool IsDevelopmentData { get; }
     public bool DatabaseConfigured { get; }
+    public bool IsPreview => enterPreview is not null;
+    public bool ShowDatabaseSetup => !IsPreview && !DatabaseConfigured;
+    public bool CanAuthenticate => !IsPreview && DatabaseConfigured;
+    public string SignOutLabel => IsPreview ? "Preview sign-in screen" : "Sign out";
     public bool IsSignedIn => Teacher is not null;
     public bool OnSignIn => screen == Screen.SignIn;
     public bool OnRegistration => screen == Screen.Register;

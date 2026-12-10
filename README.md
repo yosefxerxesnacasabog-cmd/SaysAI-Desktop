@@ -20,6 +20,16 @@ Use the real credentials only in your local environment. The app starts at teach
 
 Set `SaysAI.Teacher.Desktop` as the startup project. To make the database setting available to F5, add `SAYSAI_POSTGRES` as a Windows **user** environment variable and restart Visual Studio. A variable set with `$env:SAYSAI_POSTGRES` in a separate PowerShell session is available only to that session and the processes it starts. Run the migrations from a terminal that has the same setting.
 
+### Preview screens without signing in
+
+Select the **UI Preview** launch profile next to the Run button in Visual Studio and press F5, or run this from the repository folder.
+
+```powershell
+dotnet run --project src/SaysAI.Teacher.Desktop -- --preview
+```
+
+The app opens directly to a fictional dashboard. Open **Grade 10 - Science** and **Photosynthesis** to see the roster and student results. **Rubrics** opens a seeded library. To view the sign-in and registration forms, choose **Preview sign-in screen**, then **Create account**. Use **Open preview dashboard** to return. Preview mode uses in-memory data and needs no database connection.
+
 ## Team handoff
 
 | Project | Responsibility |

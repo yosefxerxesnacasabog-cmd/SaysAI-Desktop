@@ -135,7 +135,7 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
-                <Button Grid.Row="1" Margin="0,8,0,0" Content="Sign out" Command="{Binding SignOutCommand}"
+                <Button Grid.Row="1" Margin="0,8,0,0" Content="{Binding SignOutLabel}" Command="{Binding SignOutCommand}"
                         IsVisible="{Binding IsSignedIn}" IsEnabled="{Binding !Busy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
             </Grid>
         </Border>
@@ -143,6 +143,9 @@
         <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
             <Border Background="{StaticResource PaleGoldBrush}" Padding="20,8" IsVisible="{Binding IsDevelopmentData}">
                 <TextBlock Text="Development mode · Assessments and results use fictional data. Accounts, classes, and rubrics use PostgreSQL."/>
+            </Border>
+            <Border Background="{StaticResource PaleGoldBrush}" Padding="20,8" IsVisible="{Binding IsPreview}">
+                <TextBlock Text="Screen preview · All records are fictional. Changes reset when you close the app."/>
             </Border>
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" x:Name="PageScroll">
                 <StackPanel MaxWidth="1180" Margin="25,24,25,30" Spacing="17">
@@ -169,7 +172,7 @@
                                 <TextBlock Classes="heading" Text="Teacher sign-in"/>
                                 <TextBlock Classes="muted" Text="Sign in to manage your classes and oral assessments."/>
                                 <TextBlock Classes="error" Text="Set SAYSAI_POSTGRES and restart to connect to the database."
-                                           IsVisible="{Binding !DatabaseConfigured}"/>
+                                           IsVisible="{Binding ShowDatabaseSetup}"/>
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Gmail" Classes="label"/>
                                     <TextBox AutomationProperties.Name="Gmail" Text="{Binding Gmail}" PlaceholderText="teacher@gmail.com"/>
@@ -179,9 +182,11 @@
                                     <TextBox AutomationProperties.Name="Password" Text="{Binding Password}" PasswordChar="●"/>
                                 </StackPanel>
                                 <WrapPanel ItemSpacing="10" LineSpacing="8">
-                                    <Button Content="Sign in" Command="{Binding SignInCommand}" Classes="primary" IsDefault="True" IsEnabled="{Binding DatabaseConfigured}"/>
+                                    <Button Content="Sign in" Command="{Binding SignInCommand}" Classes="primary" IsDefault="True" IsEnabled="{Binding CanAuthenticate}"/>
                                     <Button Content="Create account" Command="{Binding ShowRegistrationCommand}"/>
                                 </WrapPanel>
+                                <Button Content="Open preview dashboard" Command="{Binding OpenPreviewCommand}"
+                                        Classes="primary" IsVisible="{Binding IsPreview}"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -191,7 +196,7 @@
                                 <TextBlock Classes="heading" Text="Create a teacher account"/>
                                 <TextBlock Classes="muted" Text="Set up your SaysAI teacher profile."/>
                                 <TextBlock Classes="error" Text="Set SAYSAI_POSTGRES and restart to connect to the database."
-                                           IsVisible="{Binding !DatabaseConfigured}"/>
+                                           IsVisible="{Binding ShowDatabaseSetup}"/>
                                 <StackPanel Spacing="4">
                                     <TextBlock Text="Gmail" Classes="label"/>
                                     <TextBox AutomationProperties.Name="Gmail" Text="{Binding Gmail}" Classes.invalid="{Binding GmailError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" PlaceholderText="teacher@gmail.com"/>
@@ -228,7 +233,7 @@
                                     <TextBlock Text="{Binding ConfirmPasswordError}" Classes="error" IsVisible="{Binding ConfirmPasswordError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 </StackPanel>
                                 <WrapPanel ItemSpacing="10" LineSpacing="8">
-                                    <Button Content="Register" Command="{Binding RegisterCommand}" Classes="primary" IsEnabled="{Binding DatabaseConfigured}"/>
+                                    <Button Content="Register" Command="{Binding RegisterCommand}" Classes="primary" IsEnabled="{Binding CanAuthenticate}"/>
                                     <Button Content="Back to sign-in" Command="{Binding ShowSignInCommand}"/>
                                 </WrapPanel>
                             </StackPanel>

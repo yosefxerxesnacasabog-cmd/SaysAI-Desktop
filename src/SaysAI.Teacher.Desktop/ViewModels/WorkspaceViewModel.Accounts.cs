@@ -97,6 +97,16 @@ public partial class WorkspaceViewModel
     [RelayCommand]
     private Task OpenClassesAsync() => RunAsync(LoadClassesAsync);
 
+    [RelayCommand]
+    private Task OpenPreviewAsync() => RunAsync(async () =>
+    {
+        if (enterPreview is null) return;
+        Teacher = await enterPreview();
+        ClearRegistration();
+        Gmail = "";
+        await LoadClassesAsync();
+    });
+
     private async Task LoadClassesAsync()
     {
         Navigate(Screen.Classes, $"Welcome back, {Teacher?.FirstName}!", "Select a class to manage its oral assessments.");
@@ -104,6 +114,8 @@ public partial class WorkspaceViewModel
         Classes = [];
         Classes = await sections.ListAsync();
         ClassesLoaded = true;
+        if (IsPreview && ActiveClass is null)
+            ActiveClass = Classes.FirstOrDefault();
 
         if (assessments is not null && ActiveClass is { } section)
         {
