@@ -494,7 +494,7 @@
                             </Border>
                             <Expander Classes="assessmentContent" Header="Questions, materials and rubric">
                                 <StackPanel Spacing="10">
-                                    <TextBlock Text="Saved assessment content requires a detail read from the assessment service." Classes="muted" IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNull}}"/>
+                                    <TextBlock Text="Assessment details are unavailable. Reopen the assessment to retry." Classes="muted" IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNull}}"/>
                                     <StackPanel IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="16">
                                         <TextBlock Text="Questions" Classes="section"/>
                                         <ItemsControl ItemsSource="{Binding AssessmentContent.Questions}">
@@ -504,7 +504,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:AssessmentQuestionInput">
+                                                <DataTemplate x:DataType="app:AssessmentQuestionDetails">
                                                     <TextBlock Text="{Binding Text}"/>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -518,7 +518,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:LearningMaterialInput">
+                                                <DataTemplate x:DataType="app:LearningMaterialMetadata">
                                                     <TextBlock Text="{Binding FileName}"/>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
@@ -531,7 +531,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:RubricCriterionInput">
+                                                <DataTemplate x:DataType="app:AssessmentCriterionDetails">
                                                     <Border Classes="card" >
                                                         <StackPanel Spacing="12">
                                                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -551,7 +551,7 @@
                             <TextBlock Text="Participation and student results are waiting for the results service." Classes="muted" IsVisible="{Binding !HasResults}"/>
                             <WrapPanel ItemSpacing="10" LineSpacing="8">
                                 <Button Content="Load / refresh roster" Command="{Binding LoadRosterCommand}" IsVisible="{Binding HasResults}"/>
-                                <Button Content="Import JSON (awaiting intake service)" IsEnabled="False"/>
+                                <Button Content="Import evidence JSON" Command="{Binding ImportEvidenceCommand}" IsVisible="{Binding CanImportEvidence}"/>
                             </WrapPanel>
                             <StackPanel IsVisible="{Binding Roster, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="16">
                                 <UniformGrid Columns="3" ColumnSpacing="12">

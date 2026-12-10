@@ -48,7 +48,7 @@
                                 <TextBlock Classes="muted" Text="Reference materials"/>
                                 <ItemsControl ItemsSource="{Binding AssessmentContent.Materials}">
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="app:LearningMaterialInput">
+                                        <DataTemplate x:DataType="app:LearningMaterialMetadata">
                                             <TextBlock Classes="label" Text="{Binding FileName}"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

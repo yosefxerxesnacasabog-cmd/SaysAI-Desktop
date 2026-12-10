@@ -26,7 +26,9 @@ public partial class WorkspaceViewModel : ViewModelBase
         ITeacherAccounts accounts, IClassSections sections, IReusableRubrics rubrics, IAssessmentDeletion deletion,
         IAssessments? assessments, IAssessmentResults? results, bool developmentData, bool databaseConfigured,
         Func<string, Task> copyText, Func<long, Task<LearningMaterialInput[]>> pickMaterials,
-        Func<Task<TeacherIdentity>>? enterPreview = null)
+        Func<Task<TeacherIdentity>>? enterPreview = null,
+        IAssessmentDetails? assessmentDetails = null, IAssessmentEvidenceImport? evidenceImport = null,
+        Func<Task<string?>>? pickEvidence = null)
     {
         this.accounts = accounts;
         this.sections = sections;
@@ -39,6 +41,9 @@ public partial class WorkspaceViewModel : ViewModelBase
         this.copyText = copyText;
         this.pickMaterials = pickMaterials;
         this.enterPreview = enterPreview;
+        this.assessmentDetails = assessmentDetails;
+        this.evidenceImport = evidenceImport;
+        this.pickEvidence = pickEvidence;
         CriteriaEditor = new CriteriaEditor();
     }
 

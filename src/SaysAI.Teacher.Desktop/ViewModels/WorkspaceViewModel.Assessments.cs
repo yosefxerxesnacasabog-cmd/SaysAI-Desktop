@@ -14,7 +14,7 @@ public partial class WorkspaceViewModel
     private static readonly TimeZoneInfo Manila = TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila");
     private readonly IAssessments? assessments;
     private readonly IAssessmentDeletion deletion;
-    private readonly Dictionary<Guid, CreateAssessment> createdContent = [];
+    private readonly IAssessmentDetails? assessmentDetails;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
@@ -24,7 +24,7 @@ public partial class WorkspaceViewModel
     [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
     private bool assessmentsLoaded;
     [ObservableProperty] private AssessmentSummary? activeAssessment;
-    [ObservableProperty] private CreateAssessment? assessmentContent;
+    [ObservableProperty] private AssessmentDetails? assessmentContent;
     [ObservableProperty] private string assessmentTitle = "";
     [ObservableProperty] private string assessmentDescription = "";
     [ObservableProperty] private DateTimeOffset? deadlineDate;
@@ -170,10 +170,11 @@ public partial class WorkspaceViewModel
         var questions = Questions.Select(question => new AssessmentQuestionInput(question.Text.Trim())).ToArray();
         var request = new CreateAssessment(AssessmentTitle.Trim(), AssessmentDescription.Trim(), ReadDeadline(),
             criteria, questions, Materials.ToArray());
+        if (SelectedRubric is { } savedRubric && assessments is not DevelopmentAssessments)
+            request = request with { Criteria = [], ReusableRubricId = savedRubric.Id };
         var saved = await assessments.CreateAsync(ActiveClass.Id, request);
-        createdContent[saved.Id] = request;
         Materials.Clear();
-        ShowAssessment(saved);
+        await ShowAssessmentAsync(saved);
         Notice = "Assessment saved.";
         await ReadRosterAsync(1);
     });
@@ -182,18 +183,30 @@ public partial class WorkspaceViewModel
     private Task OpenAssessmentAsync(AssessmentSummary? assessment) => RunAsync(async () =>
     {
         if (assessment is null) return;
-        ShowAssessment(assessment);
+        await ShowAssessmentAsync(assessment);
         await ReadRosterAsync(1);
     });
 
-    private void ShowAssessment(AssessmentSummary item)
+    private async Task ShowAssessmentAsync(AssessmentSummary item)
     {
         ClearAssessmentSelection();
         ActiveAssessment = item;
-        AssessmentContent = assessments is DevelopmentAssessments demo
-            ? demo.GetContent(item.Id)
-            : createdContent.GetValueOrDefault(item.Id);
         Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
+        if (assessments is DevelopmentAssessments demo)
+        {
+            var input = demo.GetContent(item.Id);
+            AssessmentContent = new AssessmentDetails(item,
+                input.Criteria.Select((row, index) => new AssessmentCriterionDetails(Guid.Empty, index + 1,
+                    row.Name, row.Description, row.MaxPoints)).ToArray(),
+                input.Questions.Select((row, index) => new AssessmentQuestionDetails(Guid.Empty, index + 1, row.Text)).ToArray(),
+                input.Materials.Select(row => new LearningMaterialMetadata(Guid.Empty, row.FileName,
+                    row.ContentType, row.Content.Length)).ToArray());
+        }
+        else if (assessmentDetails is not null)
+        {
+            AssessmentContent = await assessmentDetails.GetAsync(item.Id);
+            ActiveAssessment = AssessmentContent.Assessment;
+        }
     }
 
     [RelayCommand]
@@ -249,7 +262,6 @@ public partial class WorkspaceViewModel
             return;
         }
 
-        createdContent.Remove(preview.AssessmentId);
         ClearAssessmentSelection();
         try
         {
@@ -306,7 +318,6 @@ public partial class WorkspaceViewModel
         AssessmentTitle = AssessmentDescription = Feedback = FinalPoints = "";
         Questions.Clear();
         ClearAssessmentErrors();
-        createdContent.Clear();
     }
 }
 

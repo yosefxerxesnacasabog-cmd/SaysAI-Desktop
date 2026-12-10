@@ -11,6 +11,45 @@ namespace SaysAI.Teacher.Desktop.ViewModels;
 public partial class WorkspaceViewModel
 {
     private readonly IAssessmentResults? results;
+    private readonly IAssessmentEvidenceImport? evidenceImport;
+    private readonly Func<Task<string?>>? pickEvidence;
+
+    public bool CanImportEvidence => evidenceImport is not null && pickEvidence is not null;
+
+    [RelayCommand]
+    private Task ImportEvidenceAsync() => RunAsync(async () =>
+    {
+        if (ActiveAssessment is not { } assessment || evidenceImport is null || pickEvidence is null) return;
+        var json = await pickEvidence();
+        if (json is null) return;
+
+        var parsed = EvidencePackageParser.Parse(json);
+        if (parsed.Package is not { } package || !parsed.IsValid)
+        {
+            ShowEvidenceErrors(parsed.Errors);
+            return;
+        }
+
+        var outcome = await evidenceImport.ImportAsync(assessment.Id, package);
+        if (outcome.Status == EvidenceImportStatus.Rejected)
+        {
+            ShowEvidenceErrors(outcome.Errors);
+            return;
+        }
+
+        Notice = outcome.Status == EvidenceImportStatus.Unchanged
+            ? "Evidence is already up to date."
+            : $"Evidence imported. Sessions added: {outcome.CreatedSessions}. Updated: {outcome.UpdatedSessions}.";
+        await ReadRosterAsync(1);
+    });
+
+    private void ShowEvidenceErrors(System.Collections.Generic.IReadOnlyList<EvidenceValidationError> errors)
+    {
+        var lines = errors.Take(5).Select(error => $"{error.Path} — {error.Message}");
+        Error = string.Join(Environment.NewLine, lines);
+        if (errors.Count > 5)
+            Error += $"{Environment.NewLine}{errors.Count - 5} more errors.";
+    }
 
     [ObservableProperty] private AssessmentRosterPage? roster;
     [ObservableProperty] private StudentAssessmentResult? result;
@@ -133,7 +172,7 @@ public partial class WorkspaceViewModel
         if (AssessmentContent is { } content && points > content.Criteria.Sum(criterion => criterion.MaxPoints))
             throw new TeacherRequestException("Final points cannot exceed the assessment rubric total.");
 
-        string? comments = string.IsNullOrWhiteSpace(Feedback) ? null : Feedback.Trim();
+        string? comments = Feedback.Length == 0 ? null : Feedback;
         var saved = await results.SaveDecisionAsync(id, new SaveTeacherDecision(points, comments));
         Result = result with { Decision = saved, Student = result.Student with { Reviewed = true } };
         FinalPoints = saved.FinalPoints.ToString(CultureInfo.CurrentCulture);

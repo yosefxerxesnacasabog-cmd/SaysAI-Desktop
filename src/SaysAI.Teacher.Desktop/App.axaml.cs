@@ -50,7 +50,10 @@ public partial class App : Avalonia.Application
                 (IAssessments?)development ?? services.GetService<IAssessments>(),
                 (IAssessmentResults?)development ?? services.GetService<IAssessmentResults>(),
                 preview is null && development is not null, !string.IsNullOrWhiteSpace(postgres),
-                window.CopyTextAsync, window.PickMaterialsAsync, preview is null ? null : preview.EnterAsync);
+                window.CopyTextAsync, window.PickMaterialsAsync, preview is null ? null : preview.EnterAsync,
+                development is null ? services.GetService<IAssessmentDetails>() : null,
+                development is null ? services.GetService<IAssessmentEvidenceImport>() : null,
+                window.PickEvidenceAsync);
             window.DataContext = workspace;
             if (preview is not null)
                 window.Opened += async (_, _) => await workspace.OpenPreviewCommand.ExecuteAsync(null);

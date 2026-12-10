@@ -9,8 +9,8 @@ namespace SaysAI.Teacher.Desktop;
 
 internal static class LearningMaterialFiles
 {
-    public const int MaxFileMiB = 10;
-    public const int MaxAssessmentMiB = 25;
+    public const int MaxFileMiB = (int)(AssessmentLimits.MaximumMaterialBytes / (1024 * 1024));
+    public const int MaxAssessmentMiB = (int)(AssessmentLimits.MaximumAggregateMaterialBytes / (1024 * 1024));
     public static readonly string LimitHint = $"Up to {MaxFileMiB} MiB per file and {MaxAssessmentMiB} MiB per assessment.";
 
     private const int MaxFileBytes = MaxFileMiB * 1024 * 1024;
@@ -21,6 +21,8 @@ internal static class LearningMaterialFiles
         long reportedTotal = attachedBytes;
         foreach (var file in files)
         {
+            if (!AssessmentLimits.IsSupportedMaterial(file.Name))
+                throw new TeacherRequestException("Choose a PDF, DOCX, PPTX, or UTF-8 TXT learning material.");
             try
             {
                 var properties = await file.GetBasicPropertiesAsync();
