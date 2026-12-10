@@ -1,11 +1,83 @@
 using System.Data;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using SaysAI.Teacher.Application;
 
 namespace SaysAI.Teacher.Data;
 
-internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbContext> database, TeacherSession session) : IAssessmentResultReads
+internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbContext> database, TeacherSession session) : IAssessmentResults
 {
+    public async Task<TeacherDecision> SaveDecisionAsync(Guid sessionId, SaveTeacherDecision request, CancellationToken cancellationToken = default)
+    {
+        Guid teacherId = session.RequireTeacherId();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (sessionId == Guid.Empty) throw new TeacherRequestException("Select a submitted session.", nameof(sessionId));
+        if (request is null) throw new TeacherRequestException("Supply a teacher decision.", nameof(request));
+        if (!AssessmentLimits.IsStoredPoints(request.FinalPoints))
+            throw new TeacherRequestException("Enter nonnegative final points up to 99,999,999.99 with at most two decimal places.", "FinalPoints");
+        if (request.Feedback is { } feedback)
+        {
+            if (feedback.Contains('\0')) throw new TeacherRequestException("Feedback must not contain NUL characters.", "Feedback");
+            try { _ = new UTF8Encoding(false, true).GetByteCount(feedback); }
+            catch (EncoderFallbackException) { throw new TeacherRequestException("Feedback must contain valid Unicode.", "Feedback"); }
+        }
+        await using var context = await database.CreateDbContextAsync(cancellationToken);
+        // This ownership-scoped lookup finds only a candidate; all authorization/state is rechecked under the lock.
+        Guid assessmentId = await context.AssessmentSessions.AsNoTracking().Where(s => s.Id == sessionId &&
+            context.OwnedAssessments(teacherId).Any(a => a.Id == s.AssessmentId && a.ClassSectionId == s.ClassSectionId))
+            .Select(s => (Guid?)s.AssessmentId).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new TeacherRequestException("Submitted session is unavailable.", nameof(sessionId));
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        await context.LockOwnedAssessmentAsync(assessmentId, teacherId, cancellationToken);
+        var attempt = await context.AssessmentSessions.AsNoTracking().Where(s => s.Id == sessionId && s.AssessmentId == assessmentId &&
+            context.OwnedAssessments(teacherId).Any(a => a.Id == s.AssessmentId && a.ClassSectionId == s.ClassSectionId) &&
+            context.Enrollments.Any(e => e.StudentId == s.StudentId && e.ClassSectionId == s.ClassSectionId))
+            .Select(s => new { s.Status, s.HasSavedAnswers, s.StartedAt, s.SubmittedAt }).SingleOrDefaultAsync(cancellationToken)
+            ?? throw new TeacherRequestException("Submitted session is unavailable.", nameof(sessionId));
+        if (attempt.Status != AttemptStatus.Submitted || !attempt.HasSavedAnswers || attempt.StartedAt == default ||
+            attempt.SubmittedAt is null || attempt.SubmittedAt < attempt.StartedAt)
+            throw new TeacherRequestException("Only an intact submitted session can receive a teacher decision.", nameof(sessionId));
+        var studentAnswers = await context.TranscriptEntries.AsNoTracking().Where(t => t.SessionId == sessionId && t.Speaker == TranscriptSpeaker.Student)
+            .Select(t => t.Text).ToListAsync(cancellationToken);
+        if (!studentAnswers.Any(text => !string.IsNullOrWhiteSpace(text)))
+            throw new TeacherRequestException("Submitted session has no saved Student answer evidence.", nameof(sessionId));
+        var maxima = await context.RubricCriteria.AsNoTracking().Where(c => c.AssessmentId == assessmentId)
+            .Select(c => c.MaxPoints).ToListAsync(cancellationToken);
+        decimal maximum = 0;
+        if (maxima.Count == 0) throw new TeacherRequestException("Assessment rubric is missing.", "Criteria");
+        foreach (decimal points in maxima)
+        {
+            if (points <= 0 || !AssessmentLimits.IsStoredPoints(points) || points > AssessmentLimits.MaximumStoredPoints - maximum)
+                throw new TeacherRequestException("Assessment rubric maximum is invalid or exceeds the stored score range.", "Criteria");
+            maximum += points;
+        }
+        if (request.FinalPoints > maximum)
+            throw new TeacherRequestException("Final points must not exceed the assessment rubric total.", "FinalPoints");
+        var review = await context.TeacherReviews.SingleOrDefaultAsync(r => r.SessionId == sessionId, cancellationToken);
+        if (review is not null && review.TeacherId != teacherId)
+            throw new TeacherRequestException("Existing teacher decision is unavailable.", nameof(sessionId));
+        DateTimeOffset reviewedAt = EvidenceIntakeRules.NormalizeTimestamp(DateTimeOffset.UtcNow);
+        if (review is not null && reviewedAt <= review.ReviewedAt)
+        {
+            // Keep the existing deletion token meaningful even for clock rollback or rapid explicit re-saves.
+            if (review.ReviewedAt.UtcTicks > DateTimeOffset.MaxValue.UtcTicks - 10)
+                throw new TeacherRequestException("Stored review timestamp cannot be advanced.", nameof(sessionId));
+            reviewedAt = EvidenceIntakeRules.NormalizeTimestamp(review.ReviewedAt).AddTicks(10);
+        }
+        if (review is null)
+        {
+            review = new TeacherReview { SessionId = sessionId, TeacherId = teacherId };
+            context.TeacherReviews.Add(review);
+        }
+        review.FinalPoints = request.FinalPoints;
+        review.Feedback = request.Feedback; // Optional text is preserved exactly, including whitespace and empty string.
+        review.ReviewedAt = reviewedAt;
+        await context.SaveChangesAsync(cancellationToken);
+        await context.Entry(review).ReloadAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new(review.FinalPoints, review.Feedback, review.ReviewedAt);
+    }
+
     public async Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, int page, CancellationToken cancellationToken = default)
     {
         Guid teacherId = session.RequireTeacherId();

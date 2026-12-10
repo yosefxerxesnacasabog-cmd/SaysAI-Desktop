@@ -47,7 +47,7 @@ public sealed record StudentAssessmentResult(
     decimal? AiSuggestedPoints,
     TeacherDecision? Decision);
 
-// Registered read capability while teacher decision persistence remains B08 work.
+// Compatible read-only capability alongside the complete IAssessmentResults service.
 public interface IAssessmentResultReads
 {
     Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, int page, CancellationToken cancellationToken = default);

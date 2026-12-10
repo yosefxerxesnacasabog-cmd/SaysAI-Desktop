@@ -15,7 +15,7 @@ public sealed class EvidenceIntakeTests
         using var services = new ServiceCollection().AddTeacherData("Host=127.0.0.1;Port=1;Database=unavailable;Timeout=1").BuildServiceProvider();
         Assert.NotNull(services.GetRequiredService<IAssessmentResultReads>());
         Assert.NotNull(services.GetRequiredService<IAssessmentEvidenceImport>());
-        Assert.Null(services.GetService<IAssessmentResults>());
+        Assert.IsAssignableFrom<IAssessmentResultReads>(services.GetRequiredService<IAssessmentResults>());
     }
 
     [Fact]
