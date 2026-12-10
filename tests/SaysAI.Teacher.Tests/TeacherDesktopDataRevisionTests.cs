@@ -97,6 +97,6 @@ public sealed class TeacherDesktopDataRevisionTests
         Assert.Equal(4, package.Students.Count(s => s.Session is null));
         Assert.Equal(3, package.Students.Count(s => s.Session?.Status == AttemptStatus.InProgress));
         Assert.Equal(4, package.Students.Count(s => s.Session?.Status == AttemptStatus.Submitted));
-        Assert.Equal("fictional-student-01", package.Students[0].ExternalStudentId);
+        Assert.Equal("fictional-student-ph-01", package.Students[0].ExternalStudentId);
     }
 }
