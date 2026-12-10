@@ -12,13 +12,19 @@ public static class TeacherDataServices
 
     public static IServiceCollection AddTeacherData(this IServiceCollection services, string? connectionString)
     {
-        services.AddDbContextFactory<TeacherDbContext>(options => options.UseNpgsql(RequireConnectionString(connectionString)));
+        // The desktop can display its setup message before a database is configured.
+        services.AddDbContextFactory<TeacherDbContext>(options => options.UseNpgsql(connectionString));
         services.AddSingleton<TeacherSession>();
         services.AddSingleton<IPasswordHasher<TeacherAccount>, PasswordHasher<TeacherAccount>>();
         services.AddTransient<ITeacherAccounts, PostgresTeacherAccounts>();
         services.AddTransient<IClassSections, PostgresClassSections>();
         services.AddTransient<IReusableRubrics, PostgresReusableRubrics>();
         services.AddTransient<IAssessmentDeletion, PostgresAssessmentDeletion>();
+        services.AddTransient<IAssessments, PostgresAssessments>();
+        services.AddTransient<IAssessmentDetails, PostgresAssessments>();
+        services.AddTransient<IAssessmentEvidenceImport, PostgresAssessmentEvidenceImport>();
+        services.AddTransient<IAssessmentResultReads, PostgresAssessmentResults>();
+        services.AddTransient<IAssessmentResults, PostgresAssessmentResults>();
         return services;
     }
 

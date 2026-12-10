@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaysAI.Teacher.Desktop.ViewModels"
+             xmlns:app="using:SaysAI.Teacher.Application"
+             x:Class="SaysAI.Teacher.Desktop.Views.AssessmentEditorView"
+             x:DataType="vm:WorkspaceViewModel" x:CompileBindings="True">
+    <StackPanel Spacing="17">
+        <Button Classes="back" Content="←  Back to assessments" Command="{Binding OpenAssessmentsCommand}"/>
+        <Border Classes="panel">
+            <StackPanel>
+                <Border Classes="band"><TextBlock Classes="section" Text="Assessment Details"/></Border>
+                <StackPanel Margin="18" Spacing="14">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="label" Text="Title"/>
+                            <TextBox AutomationProperties.Name="Assessment title" PlaceholderText="e.g. Photosynthesis" Text="{Binding AssessmentTitle}"
+                                     Classes.invalid="{Binding AssessmentTitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            <TextBlock Classes="error" Text="{Binding AssessmentTitleError}"
+                                       IsVisible="{Binding AssessmentTitleError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Classes="label" Text="Class"/>
+                            <Border Background="{DynamicResource MintBrush}" CornerRadius="8" Padding="10,6" MinHeight="32">
+                                <TextBlock Text="{Binding ActiveClass.SectionName}"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="label" Text="Description"/>
+                        <TextBox AutomationProperties.Name="Description" PlaceholderText="What should students explain or demonstrate?"
+                                 Text="{Binding AssessmentDescription}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72"
+                                 Classes.invalid="{Binding AssessmentDescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                        <TextBlock Classes="error" Text="{Binding AssessmentDescriptionError}"
+                                   IsVisible="{Binding AssessmentDescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="5">
+                        <TextBlock Classes="label" Text="Deadline in Manila"/>
+                        <WrapPanel ItemSpacing="9" LineSpacing="7">
+                            <DatePicker AutomationProperties.Name="Deadline date" SelectedDate="{Binding DeadlineDate}"/>
+                            <TimePicker AutomationProperties.Name="Deadline time" SelectedTime="{Binding DeadlineTime}" ClockIdentifier="24HourClock"/>
+                        </WrapPanel>
+                        <TextBlock Classes="error" Text="{Binding DeadlineError}"
+                                   IsVisible="{Binding DeadlineError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="7">
+                        <TextBlock Classes="label" Text="Reference Materials"/>
+                        <TextBlock Classes="muted" Text="{Binding AttachmentLimitHint}"/>
+                        <Button Content="+ Add Files" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding AddMaterialsCommand}"/>
+                        <ItemsControl ItemsSource="{Binding Materials}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="app:LearningMaterialInput">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center"/>
+                                            <Button Grid.Column="1" Content="Remove"
+                                                    Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).RemoveMaterialCommand}"
+                                                    CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+            <StackPanel>
+                <Border Classes="band"><TextBlock Classes="section" Text="Rubric Criteria"/></Border>
+                <StackPanel Margin="18" Spacing="12">
+                    <ComboBox AutomationProperties.Name="Saved rubric" PlaceholderText="Choose a saved rubric"
+                              ItemsSource="{Binding AssessmentRubrics}" SelectedItem="{Binding RubricToPreview}" MinWidth="225">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="app:ReusableRubricSummary"><TextBlock Text="{Binding Title}"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <Button Content="Preview and use rubric" Command="{Binding PreviewRubricCommand}"/>
+                        <Button Content="Use custom criteria" Command="{Binding UseCustomCriteriaCommand}"/>
+                        <Button Content="Reload saved rubrics" Command="{Binding ReloadRubricChoicesCommand}"/>
+                    </WrapPanel>
+                    <ContentControl IsVisible="{Binding UsingCustomCriteria}" Content="{Binding CriteriaEditor}"
+                                    ContentTemplate="{DynamicResource CriteriaFields}"/>
+                    <StackPanel IsVisible="{Binding !UsingCustomCriteria}" Spacing="8">
+                        <TextBlock Classes="label" Text="{Binding SelectedRubric.Title}"/>
+                        <ItemsControl ItemsSource="{Binding SelectedRubric.Criteria}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="app:RubricCriterionInput">
+                                    <Border Classes="tableRow">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Classes="label" Text="{Binding Name}"/>
+                                                <TextBlock Classes="muted" Text="{Binding Description}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Classes="label" Text="{Binding MaxPoints, StringFormat='{}{0} max pts'}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="panel">
+            <StackPanel>
+                <Border Classes="band"><TextBlock Classes="section" Text="Assessment Questions"/></Border>
+                <StackPanel Margin="18" Spacing="10">
+                    <ItemsControl ItemsSource="{Binding Questions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="10"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:QuestionDraft">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="9">
+                                    <StackPanel Spacing="4">
+                                        <TextBox AutomationProperties.Name="Question" PlaceholderText="Enter a question" Text="{Binding Text}"
+                                                 TextWrapping="Wrap" Classes.invalid="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                        <TextBlock Classes="error" Text="{Binding Error}"
+                                                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Remove" VerticalAlignment="Top"
+                                            Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).RemoveQuestionCommand}"
+                                            CommandParameter="{Binding}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="error" Text="{Binding QuestionsError}"
+                               IsVisible="{Binding QuestionsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <Button Content="+ Add Question" Command="{Binding AddQuestionCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <TextBlock Classes="muted" Text="Saving becomes available when the assessment service is connected." IsVisible="{Binding !HasAssessments}"/>
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Cancel" Command="{Binding OpenAssessmentsCommand}"/>
+            <Button Classes="primary" Content="Save assessment" Command="{Binding SaveAssessmentCommand}" IsEnabled="{Binding HasAssessments}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

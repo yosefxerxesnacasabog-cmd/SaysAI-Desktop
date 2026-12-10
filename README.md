@@ -2,7 +2,7 @@
 
 C# and .NET 10 with Avalonia, CommunityToolkit.Mvvm, EF Core, and PostgreSQL. Open `SaysAI.Teacher.slnx` in a .NET 10-compatible IDE.
 
-## Run the starter
+## Run the desktop
 
 Install the .NET 10 SDK and have PostgreSQL running. Create an empty development database for SaysAI and a PostgreSQL login that can create and update tables in it. Set the connection string in the terminal or in your IDE's run environment.
 
@@ -14,7 +14,23 @@ dotnet ef database update --project src/SaysAI.Teacher.Data --startup-project sr
 dotnet run --project src/SaysAI.Teacher.Desktop
 ```
 
-Use the real credentials only in your local environment. The desktop currently opens the starter window. The teacher flows are ready for the Avalonia screen bindings.
+Use the real credentials only in your local environment. The app starts at teacher sign-in. See the [frontend handoff](docs/teacher-frontend-handoff.md) for connected screens, the development fixture, and verification steps.
+
+In normal mode, open a class and assessment and choose **Import evidence JSON** to load a package for that assessment. The roster refreshes after a successful import. See the [synthetic fixture guide](fixtures/evidence/README.md) for the sample package and [backend handoff](docs/contracts/assessment-results-handoff.md) for the format. Normal mode saves assessments and teacher decisions in PostgreSQL. The preview modes use fictional session data.
+
+### Run with F5 in Visual Studio
+
+Set `SaysAI.Teacher.Desktop` as the startup project. To make the database setting available to F5, add `SAYSAI_POSTGRES` as a Windows **user** environment variable and restart Visual Studio. A variable set with `$env:SAYSAI_POSTGRES` in a separate PowerShell session is available only to that session and the processes it starts. Run the migrations from a terminal that has the same setting.
+
+### Preview screens without signing in
+
+Select the **UI Preview** launch profile next to the Run button in Visual Studio and press F5, or run this from the repository folder.
+
+```powershell
+dotnet run --project src/SaysAI.Teacher.Desktop -- --preview
+```
+
+The app opens directly to a fictional dashboard. Open **Grade 10 - Science** and **Photosynthesis** to see the roster and student results. **Rubrics** opens a seeded library. To view the sign-in and registration forms, choose **Preview sign-in screen**, then **Create account**. Use **Open preview dashboard** to return. Preview mode uses in-memory data and needs no database connection.
 
 ## Team handoff
 
@@ -28,7 +44,7 @@ Use the real credentials only in your local environment. The desktop currently o
 - The frontend can wire `ITeacherAccounts` and `IClassSections` now. Registration creates the profile. Sign-in returns the teacher and establishes the in-memory `TeacherSession`. An unsuccessful sign-in returns `null`. Validation errors expose a message and, when applicable, a field name through `TeacherRequestException`.
 - For registration, middle name is optional. Teacher IDs are text and retain leading zeros. Passwords must be 12 to 128 characters. The class service generates a GUID and a unique, copyable invite code.
 - The Rubric Library uses `IReusableRubrics.CreateAsync` to save a title and ordered criteria, `ListAsync` to populate the picker, and `GetAsync` to open or preview a rubric. Each operation uses the signed-in teacher. A criterion requires a name, description, and positive points with up to two decimal places.
-- On assessment creation, load a selected rubric through `IReusableRubrics.GetAsync` and use its `Criteria` as the inputs to `CreateAssessment`. The assessment service should persist them as new assessment-owned criterion records. Rubric templates are saved independently of assessments and stay available when an assessment is deleted.
+- On assessment creation, preview library criteria through `IReusableRubrics.GetAsync`. In normal mode, the desktop sends the selected `ReusableRubricId` and the service copies the ordered criteria to the assessment. Rubric templates stay available when an assessment is deleted.
 - Assessment backend work starts with `IAssessments` and `IAssessmentResults`. Resolve the signed-in teacher from `TeacherSession` inside each operation and check class ownership before reading or writing assessment data. Convert timestamps to UTC before saving. `EditAssessment` accepts description and deadline. `AssessmentRosterPage.PageSize` is 10.
 - The roster comes from class enrollments. An enrolled student with no session has the `NotAttempted` display status. A stored session has `InProgress` or `Submitted` status. Keep the AI evidence and teacher review in their respective records. The scope sheet proposes a validated JSON file as the input for the desktop demo.
 - `IAssessmentDeletion` is registered and ready for the assessment UI. Call `PreviewAsync` to get the count of students with saved answers. Pass the complete returned preview to `ConfirmAsync` only after the teacher confirms. A returned preview means the impact changed and the UI must ask again. A `null` result means the deletion committed, and the UI can refresh the assessment and roster views. Canceling requires only dismissing the confirmation.

@@ -10,7 +10,10 @@ public sealed record CreateAssessment(
     DateTimeOffset Deadline,
     IReadOnlyList<RubricCriterionInput> Criteria,
     IReadOnlyList<AssessmentQuestionInput> Questions,
-    IReadOnlyList<LearningMaterialInput> Materials);
+    IReadOnlyList<LearningMaterialInput> Materials)
+{
+    public Guid? ReusableRubricId { get; init; }
+}
 
 public sealed record EditAssessment(string Description, DateTimeOffset Deadline);
 

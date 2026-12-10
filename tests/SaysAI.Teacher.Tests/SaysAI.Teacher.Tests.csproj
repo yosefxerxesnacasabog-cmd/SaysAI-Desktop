@@ -22,4 +22,7 @@
     <ProjectReference Include="..\..\src\SaysAI.Teacher.Data\SaysAI.Teacher.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../../fixtures/evidence/EvidenceFixtureFactory.cs" Link="Fixtures/EvidenceFixtureFactory.cs" />
+  </ItemGroup>
 </Project>

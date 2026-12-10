@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaysAI.Teacher.Desktop.ViewModels"
+             xmlns:app="using:SaysAI.Teacher.Application"
+             x:Class="SaysAI.Teacher.Desktop.Views.AssessmentResultView"
+             x:DataType="vm:WorkspaceViewModel" x:CompileBindings="True">
+    <StackPanel Spacing="18">
+        <Button Classes="back" Content="←  Back to assessment" Command="{Binding BackToAssessmentCommand}"/>
+        <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+            <Border Classes="card" Grid.ColumnSpan="2"
+                    IsVisible="{Binding Result.AiSuggestedPoints, Converter={x:Static ObjectConverters.IsNull}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudentIdentity}"/>
+            </Border>
+            <Border Classes="card" IsVisible="{Binding Result.AiSuggestedPoints, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource StudentIdentity}"/>
+            </Border>
+            <Border Classes="card" Grid.Column="1"
+                    IsVisible="{Binding Result.AiSuggestedPoints, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Classes="label" Text="AI suggested score"/>
+                    <TextBlock Classes="score" Text="{Binding AiScoreLabel}"/>
+                    <TextBlock Classes="muted" Text="{Binding AiPointsBreakdown}"
+                               IsVisible="{Binding AiPointsBreakdown, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+        <Grid x:Name="ResultColumns" ColumnDefinitions="2*,*" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="14">
+            <Border x:Name="ResultTabsPanel" Classes="panel" ClipToBounds="True">
+                <TabControl Classes="resultTabs" SelectedIndex="{Binding ResultTabIndex}">
+                    <TabControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                    </TabControl.ItemsPanel>
+                    <TabItem Classes="resultTab" Header="Details">
+                        <StackPanel Margin="18" Spacing="13">
+                            <TextBlock Classes="section" Text="Assessment"/>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="muted" Text="Title"/>
+                                    <TextBlock Classes="label" Text="{Binding ActiveAssessment.Title}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Classes="muted" Text="Class"/>
+                                    <TextBlock Classes="label" Text="{Binding ActiveClass.SectionName}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding ActiveAssessment.Description}"/>
+                            <StackPanel IsVisible="{Binding AssessmentContent.Materials.Count, Converter={x:Static vm:PresentationConverters.HasItems}}" Spacing="5">
+                                <TextBlock Classes="muted" Text="Reference materials"/>
+                                <ItemsControl ItemsSource="{Binding AssessmentContent.Materials}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="app:LearningMaterialMetadata">
+                                            <TextBlock Classes="label" Text="{Binding FileName}"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <TextBlock Classes="section" Text="Session" IsVisible="{Binding HasAttempt}"/>
+                            <SelectableTextBlock Text="{Binding Result.Student.StudentId, StringFormat='Student ID  {0}'}" TextWrapping="Wrap"/>
+                            <StackPanel IsVisible="{Binding HasAttempt}" Spacing="5">
+                                <SelectableTextBlock Text="{Binding Result.SessionId, StringFormat='Session ID  {0}'}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding StartedDisplay, StringFormat='Started  {0}'}"
+                                           IsVisible="{Binding Result.StartedAt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <TextBlock Text="{Binding SubmittedDisplay, StringFormat='Submitted  {0}'}"
+                                           IsVisible="{Binding Result.SubmittedAt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                <TextBlock Text="{Binding AttemptDuration, StringFormat='Duration  {0}'}"
+                                           IsVisible="{Binding AttemptDuration, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Classes="resultTab" Header="Rubric Result" IsVisible="{Binding HasAttempt}">
+                        <StackPanel Margin="0,8,0,12">
+                            <TextBlock Margin="16,7" Classes="muted" Text="No rubric results are available." IsVisible="{Binding !Result.Rubric.Count}"/>
+                            <Border Classes="tableHeader" IsVisible="{Binding Result.Rubric.Count, Converter={x:Static vm:PresentationConverters.HasItems}}">
+                                <Grid ColumnDefinitions="*,76,76" ColumnSpacing="10">
+                                    <TextBlock Classes="label" Text="Criterion"/>
+                                    <TextBlock Classes="label" Grid.Column="1" Text="AI points"/>
+                                    <TextBlock Classes="label" Grid.Column="2" Text="Max points"/>
+                                </Grid>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Result.Rubric}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="app:RubricResult">
+                                        <Border Classes="tableRow">
+                                            <Grid ColumnDefinitions="*,76,76" ColumnSpacing="10">
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Classes="label" Text="{Binding Criterion}"/>
+                                                    <TextBlock Classes="muted" Text="{Binding Evidence}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding SuggestedPoints}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding MaxPoints}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+                    <TabItem Classes="resultTab" Header="Conversation" IsVisible="{Binding HasAttempt}">
+                        <StackPanel Margin="16" Spacing="12">
+                            <TextBlock Classes="section" Text="Conversation transcript"/>
+                            <TextBlock Classes="muted" Text="No transcript is available." IsVisible="{Binding !Result.Conversation.Count}"/>
+                            <ItemsControl ItemsSource="{Binding Result.Conversation}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="11"/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="app:TranscriptTurn">
+                                        <Grid ColumnDefinitions="38,*" ColumnSpacing="10">
+                                            <Border Classes="avatar" Height="32" Width="32" VerticalAlignment="Top"
+                                                    Classes.prompt="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsPrompt}}">
+                                                <TextBlock Classes="avatar" Text="{Binding Speaker, Converter={x:Static vm:PresentationConverters.SpeakerLabel}}"/>
+                                            </Border>
+                                            <Border Grid.Column="1" Padding="13,10" CornerRadius="10" Classes="message"
+                                                    Classes.prompt="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsPrompt}}">
+                                                <TextBlock Text="{Binding Text}"/>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </Border>
+
+            <StackPanel x:Name="ResultEvidence" Grid.Column="1" Spacing="14" IsVisible="{Binding HasAttempt}">
+                <Border Classes="panel">
+                    <StackPanel>
+                        <Border Classes="band"><TextBlock Classes="section" Text="AI Assessment Summary"/></Border>
+                        <StackPanel Margin="15" Spacing="10">
+                            <TextBlock Classes="muted" Text="No AI summary is available."
+                                       IsVisible="{Binding Result.AiSummary, Converter={x:Static StringConverters.IsNullOrEmpty}}"/>
+                            <Border Background="{DynamicResource PaleGoldBrush}" Padding="13" CornerRadius="9"
+                                    IsVisible="{Binding Result.AiSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <TextBlock Text="{Binding Result.AiSummary}" LineHeight="21"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="decision" ClipToBounds="True">
+                    <StackPanel>
+                        <Border Classes="band"><TextBlock Classes="section" Text="Final Decision"/></Border>
+                        <StackPanel Margin="14" Spacing="10">
+                            <Border Classes="badge" IsVisible="{Binding Result.Decision, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Classes="label" Text="{Binding Result.Decision.FinalPoints, StringFormat='Saved final points  {0}'}"/>
+                                    <TextBlock Text="{Binding Result.Decision.Feedback}"/>
+                                    <TextBlock Classes="muted" Text="{Binding ReviewedDisplay}"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Classes="muted" Text="Final scoring becomes available when the student submits."
+                                       IsVisible="{Binding !CanReview}"/>
+                            <StackPanel Spacing="9" IsVisible="{Binding CanReview}">
+                                <Button Classes="gold" Content="Use AI suggested points" Command="{Binding UseSuggestedPointsCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding CanUseSuggestedPoints}"/>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="label" Text="Final points"/>
+                                    <TextBox AutomationProperties.Name="Final points" Text="{Binding FinalPoints}"/>
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="label" Text="Feedback (optional)"/>
+                                    <TextBox AutomationProperties.Name="Feedback (optional)" Text="{Binding Feedback}"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="70"/>
+                                </StackPanel>
+                                <Button Classes="primary" Content="Save teacher decision" Command="{Binding SaveDecisionCommand}"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+    <UserControl.Resources>
+        <DataTemplate x:Key="StudentIdentity" x:DataType="vm:WorkspaceViewModel">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Border Classes="avatar" Height="48" Width="48" VerticalAlignment="Center">
+                    <TextBlock Classes="avatar" FontSize="18" Text="{Binding ResultInitials}"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Classes="section" Text="{Binding Result.Student.StudentName}"/>
+                    <TextBlock Classes="muted" Text="{Binding ActiveClass.SectionName}"/>
+                    <Border Classes="badge" Classes.pending="{Binding Result.Student.Status, Converter={x:Static vm:PresentationConverters.IsPending}}">
+                        <TextBlock Classes="label" FontSize="12" Text="{Binding ResultStatus}"/>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+</UserControl>
