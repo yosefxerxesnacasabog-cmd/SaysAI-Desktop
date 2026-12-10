@@ -109,11 +109,8 @@ internal sealed class DevelopmentAssessments(TeacherSession session) : IAssessme
 
     private static StudentAssessmentResult[] SeedStudents(IReadOnlyList<RubricCriterionInput> criteria)
     {
-        string[] names =
-        [
-            "Amihan Reyes", "Bituin Santos", "Catalina Flores", "Dalisay Cruz", "Emilio Ramos",
-            "Flor Mendoza", "Gabriel Bautista", "Hiraya Aquino", "Isagani Navarro", "Jasmin Tolentino", "Karlo Villanueva"
-        ];
+        string[] names = ["Althea Abad", "Gabriel Aquino", "Sofia Bautista", "Miguel Cruz", "Isabella Dela Cruz", "Rafael Garcia",
+            "Andrea Lopez", "Daniel Mendoza", "Patricia Reyes", "Joshua Santos", "Maria Villanueva"];
         var started = DateTimeOffset.UtcNow.AddMinutes(-10);
         var scores = criteria.Select(item =>
             new RubricResult(item.Name, item.MaxPoints, item.MaxPoints, "Fictional scoring evidence.")).ToArray();

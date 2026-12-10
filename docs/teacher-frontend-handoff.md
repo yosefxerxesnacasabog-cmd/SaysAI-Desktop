@@ -34,6 +34,6 @@ dotnet test -c Release --no-build --no-restore
 
 ## Backend coordination
 
-- Stephen and Xerxes need to agree on a teacher-owned enrollment read by class ID so a class can show its enrollments without a posted assessment.
-- Live reference file links need a teacher-owned content read scoped by assessment ID and material ID. The existing detail contract supplies file name, media type, and size. The preview exercises the frontend Save File dialog path with fictional content.
+- PR #5 added the teacher-owned `IClassEnrollments` and `IAssessmentMaterials` capabilities to main. The next frontend integration can bind those contracts after team acknowledgment. Students currently uses the assessment roster when an assessment exists, and reference file saving is available in preview.
+- PR #5 also provides server-side assessment and roster filters and sorting through `IAssessmentListQueries` and `IAssessmentRosterQueries`. The existing desktop controls still apply their filters locally.
 - The full release check and merge remain with Xerxes.

@@ -107,8 +107,8 @@ public sealed class TeacherPostgresTests(PostgresFixture database) : IClassFixtu
 
         var firstSections = first.GetRequiredService<IClassSections>();
         var secondSections = second.GetRequiredService<IClassSections>();
-        var owned = await firstSections.CreateAsync(new("10-A", "Science", "Grade 10"));
-        var other = await secondSections.CreateAsync(new("10-A", "English", "Grade 10"));
+        var owned = await firstSections.CreateAsync(new("10-A", "Science", "10"));
+        var other = await secondSections.CreateAsync(new("10-A", "English", "10"));
 
         Assert.Equal(owned, Assert.Single(await firstSections.ListAsync()));
         Assert.Equal(other, Assert.Single(await secondSections.ListAsync()));

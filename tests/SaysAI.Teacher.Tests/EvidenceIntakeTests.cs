@@ -142,7 +142,7 @@ public sealed class EvidenceIntakeTests
     public void Parser_and_typed_intake_enforce_encoded_byte_limits_and_invalid_escaped_unicode()
     {
         string json = EvidencePackageParser.Serialize(EvidenceContractTests.Package());
-        Assert.False(EvidencePackageParser.Parse(json.Replace("Amihan Reyes", "bad\\ud800")).IsValid);
+        Assert.False(EvidencePackageParser.Parse(json.Replace("Althea Abad", "bad\\ud800")).IsValid);
         Assert.False(EvidencePackageParser.Parse(json.Replace("displayName", "bad\\ud800")).IsValid);
         string marker = "\"aiSummary\":null"; int at = json.IndexOf(marker, StringComparison.Ordinal);
         string large = json[..at] + "\"aiSummary\":\"" + new string('é', EvidenceIntakeRules.MaximumJsonBytes / 2 + 1) + "\"" + json[(at + marker.Length)..];

@@ -11,10 +11,10 @@ public static class EvidenceFixtureFactory
         Guid[] ids = [classId, assessmentId, understandingId, clarityId];
         if (ids.Any(id => id == Guid.Empty) || ids.Distinct().Count() != ids.Length)
             throw new ArgumentException("Supply four distinct, nonempty application-generated IDs.");
-        string[] names = ["Amihan Reyes", "Bituin Santos", "Catalina Flores", "Dalisay Cruz", "Emilio Ramos", "Flor Mendoza",
-            "Gabriel Bautista", "Hiraya Aquino", "Isagani Navarro", "Jasmin Tolentino", "Karlo Villanueva"];
+        string[] names = ["Althea Abad", "Gabriel Aquino", "Sofia Bautista", "Miguel Cruz", "Isabella Dela Cruz", "Rafael Garcia",
+            "Andrea Lopez", "Daniel Mendoza", "Patricia Reyes", "Joshua Santos", "Maria Villanueva"];
         DateTimeOffset start = new(2026, 12, 1, 1, 0, 0, TimeSpan.Zero);
-        var students = names.Select((name, i) => new EvidenceStudent($"fictional-student-ph-{i + 1:00}", name,
+        var students = names.Select((name, i) => new EvidenceStudent($"fictional-student-{i + 1:00}", name,
             i < 4 ? null : new EvidenceSession($"fictional-session-{assessmentId:N}-{i + 1:00}",
                 i < 7 ? AttemptStatus.InProgress : AttemptStatus.Submitted, true, start.AddMinutes(i),
                 i < 7 ? null : start.AddMinutes(i + 3),
