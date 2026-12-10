@@ -34,8 +34,15 @@ public sealed record RubricResult(string Criterion, decimal MaxPoints, decimal S
     public decimal? AvailableSuggestedPoints => HasSuggestedPoints ? SuggestedPoints : null;
 }
 public sealed record TranscriptTurn(int Position, TranscriptSpeaker Speaker, string Text);
-public sealed record TeacherDecision(decimal FinalPoints, string? Feedback, DateTimeOffset ReviewedAt);
-public sealed record SaveTeacherDecision(decimal FinalPoints, string? Feedback);
+public sealed record TeacherDecision(decimal FinalPoints, string? Feedback, DateTimeOffset ReviewedAt)
+{
+    public IReadOnlyDictionary<Guid, decimal>? CriterionScores { get; init; }
+}
+
+public sealed record SaveTeacherDecision(decimal FinalPoints, string? Feedback)
+{
+    public IReadOnlyDictionary<Guid, decimal>? CriterionScores { get; init; }
+}
 
 public sealed record StudentAssessmentResult(
     StudentAssessmentRow Student,

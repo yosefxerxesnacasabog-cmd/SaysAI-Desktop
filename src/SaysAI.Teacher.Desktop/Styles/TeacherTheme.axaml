@@ -230,4 +230,10 @@
     <Style Selector="TabItem.resultTab:focus-visible /template/ Border#ResultTabIndicator">
         <Setter Property="Background" Value="{StaticResource DarkGreenBrush}"/>
     </Style>
+    <Style Selector="Button.classHeader.alternate">
+        <Setter Property="Background" Value="#246743"/>
+    </Style>
+    <Style Selector="Button.classHeader.deep">
+        <Setter Property="Background" Value="#145649"/>
+    </Style>
 </Styles>

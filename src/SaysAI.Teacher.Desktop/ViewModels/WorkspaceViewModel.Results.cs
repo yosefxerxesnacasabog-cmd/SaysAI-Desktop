@@ -54,7 +54,8 @@ public partial class WorkspaceViewModel
 
     [ObservableProperty] private AssessmentRosterPage? roster;
     [ObservableProperty] private StudentAssessmentResult? result;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ScorePercentage))] private string finalPoints = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ScorePercentage)), NotifyPropertyChangedFor(nameof(RubricScoreTotal))]
+    private IReadOnlyList<RubricScoreRow> rubricScoreRows = [];
     [ObservableProperty] private string feedback = "";
     [ObservableProperty] private int resultTabIndex;
     [ObservableProperty] private string rosterSearch = "";
@@ -77,9 +78,9 @@ public partial class WorkspaceViewModel
     public string? PageLabel => Roster is { } page ? $"Page {page.Page} of {PageCount} · {page.FilteredTotalStudents} students" : null;
     public bool HasAttempt => Result?.SessionId is not null && Result.Student.Status != AttemptStatus.NotAttempted;
     public bool CanReview => HasAttempt && Result?.Student.Status == AttemptStatus.Submitted;
+    public bool HasTotalOnlyDecision => Result?.Decision is { CriterionScores: null };
     public string? ResultStatus => Result is { } item ? StatusLabel(item.Student.Status) : null;
     public string ResultInitials => Result is { } item ? Initials(item.Student.StudentName) : "";
-    public bool CanUseSuggestedPoints => CanReview && Result?.AiSuggestedPoints is not null;
     public string? AiScoreLabel
     {
         get
@@ -98,10 +99,14 @@ public partial class WorkspaceViewModel
     public string? StartedDisplay => Result?.StartedAt is { } started ? FormatManila(started) : null;
     public string? SubmittedDisplay => Result?.SubmittedAt is { } submitted ? FormatManila(submitted) : null;
     public string? ReviewedDisplay => Result?.Decision is { } decision ? FormatManila(decision.ReviewedAt) : null;
-    public string ScorePercentage => SavedRubricTotal > 0 &&
-        decimal.TryParse(FinalPoints, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal score) &&
-        AssessmentLimits.IsStoredPoints(score) && score <= SavedRubricTotal
-            ? (score / SavedRubricTotal).ToString("0.##%", CultureInfo.CurrentCulture)
+    private decimal? EnteredRubricTotal => RubricScoreRows.Count > 0 && RubricScoreRows.All(row => row.ValidScore.HasValue)
+        ? RubricScoreRows.Sum(row => row.ValidScore.GetValueOrDefault())
+        : null;
+    public string RubricScoreTotal => EnteredRubricTotal is { } total
+        ? $"{total:0.##} / {SavedRubricTotal:0.##} points"
+        : "Enter a score for each criterion.";
+    public string ScorePercentage => SavedRubricTotal > 0 && EnteredRubricTotal is { } total
+            ? (total / SavedRubricTotal).ToString("0.##%", CultureInfo.CurrentCulture)
             : "Unavailable";
 
     public static string StatusLabel(AttemptStatus status) => status switch
@@ -123,9 +128,9 @@ public partial class WorkspaceViewModel
     {
         OnPropertyChanged(nameof(HasAttempt));
         OnPropertyChanged(nameof(CanReview));
+        OnPropertyChanged(nameof(HasTotalOnlyDecision));
         OnPropertyChanged(nameof(ResultStatus));
         OnPropertyChanged(nameof(ResultInitials));
-        OnPropertyChanged(nameof(CanUseSuggestedPoints));
         OnPropertyChanged(nameof(AiScoreLabel));
         OnPropertyChanged(nameof(AiPointsBreakdown));
         OnPropertyChanged(nameof(AttemptDuration));
@@ -234,7 +239,7 @@ public partial class WorkspaceViewModel
         if (results is null || ActiveAssessment is not { } item || row is null) return;
         Result = await results.GetAsync(item.Id, row.StudentId);
         ResultTabIndex = 0;
-        FinalPoints = (Result.Decision?.FinalPoints ?? Result.AiSuggestedPoints)?.ToString("G29", CultureInfo.CurrentCulture) ?? "";
+        LoadRubricScores(Result);
         Feedback = Result.Decision?.Feedback ?? "";
         Navigate(Screen.Result, "Assessment Result", item.Title);
     });
@@ -244,31 +249,46 @@ public partial class WorkspaceViewModel
     {
         if (ActiveAssessment is not { } item) return;
         Result = null;
-        FinalPoints = Feedback = "";
+        RubricScoreRows = [];
+        Feedback = "";
         Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
         await ReadRosterAsync(Roster?.Page ?? 1, refresh: true);
     });
 
-    [RelayCommand]
-    private void UseSuggestedPoints()
+    private void LoadRubricScores(StudentAssessmentResult result)
     {
-        if (CanUseSuggestedPoints && Result?.AiSuggestedPoints is { } points)
-            FinalPoints = points.ToString("G29", CultureInfo.CurrentCulture);
+        var saved = result.Decision?.CriterionScores;
+        RubricScoreRows = result.Rubric.Select(criterion =>
+        {
+            decimal? initialScore = null;
+            if (saved is not null && criterion.CriterionId is { } id && saved.TryGetValue(id, out var points))
+                initialScore = points;
+            else if (result.Decision is null)
+                initialScore = criterion.AvailableSuggestedPoints;
+            var row = new RubricScoreRow(criterion, initialScore);
+            row.PropertyChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(RubricScoreTotal));
+                OnPropertyChanged(nameof(ScorePercentage));
+            };
+            return row;
+        }).ToArray();
     }
 
     [RelayCommand]
     private Task SaveDecisionAsync() => RunAsync(async () =>
     {
         if (results is null || !CanReview || Result is not { SessionId: { } id } result) return;
-        if (!decimal.TryParse(FinalPoints, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal points) || points < 0)
-            throw new TeacherRequestException("Enter nonnegative final points.");
-        if (AssessmentContent is { } content && points > content.Criteria.Sum(criterion => criterion.MaxPoints))
-            throw new TeacherRequestException("Final points cannot exceed the assessment rubric total.");
+        if (EnteredRubricTotal is not { } points || RubricScoreRows.Any(row => row.CriterionId is null))
+        {
+            ResultTabIndex = 1;
+            throw new TeacherRequestException("Enter a valid score within the maximum for every criterion.");
+        }
+        var scores = RubricScoreRows.ToDictionary(row => row.CriterionId!.Value, row => row.ValidScore!.Value);
 
         string? comments = Feedback.Length == 0 ? null : Feedback;
-        var saved = await results.SaveDecisionAsync(id, new SaveTeacherDecision(points, comments));
+        var saved = await results.SaveDecisionAsync(id, new SaveTeacherDecision(points, comments) { CriterionScores = scores });
         Result = result with { Decision = saved, Student = result.Student with { Reviewed = true } };
-        FinalPoints = saved.FinalPoints.ToString(CultureInfo.CurrentCulture);
         Feedback = saved.Feedback ?? "";
         Notice = "Teacher decision saved.";
     });

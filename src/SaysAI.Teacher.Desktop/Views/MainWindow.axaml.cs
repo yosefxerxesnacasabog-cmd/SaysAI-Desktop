@@ -40,33 +40,27 @@ public partial class MainWindow : Window
     private void ResizeClassGrid(object? sender, SizeChangedEventArgs args) =>
         ClassCardColumns = Math.Clamp((int)((args.NewSize.Width - 50) / 245), 1, 3);
 
-    internal async Task SaveMaterialAsync(LearningMaterialInput material)
+    internal async Task OpenMaterialAsync(LearningMaterialInput material)
     {
-        using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            Title = "Save and open reference material",
-            SuggestedFileName = material.FileName
-        });
-        if (file is null) return;
+        var fileName = Path.GetFileName(material.FileName);
+        if (string.IsNullOrWhiteSpace(fileName) || !AssessmentLimits.IsSupportedMaterial(fileName) ||
+            fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new TeacherRequestException("This reference material cannot be opened.");
         try
         {
-            await using var stream = await file.OpenWriteAsync();
-            await stream.WriteAsync(material.Content);
+            var folder = Path.Combine(Path.GetTempPath(), "SaysAI", "Reference Materials", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, fileName);
+            await File.WriteAllBytesAsync(path, material.Content);
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new TeacherRequestException("Could not save the reference material. Choose another location.");
-        }
-        var path = file.TryGetLocalPath();
-        if (path is null || !string.Equals(Path.GetExtension(path), Path.GetExtension(material.FileName), StringComparison.OrdinalIgnoreCase))
-            throw new TeacherRequestException("The reference material was saved. Open it from its saved location.");
-        try
-        {
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            throw new TeacherRequestException("SaysAI could not prepare the reference material to open.");
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            throw new TeacherRequestException("The reference material was saved. Windows could not open it with a default app.");
+            throw new TeacherRequestException("Windows could not open this reference material. Check that a default app is installed for this file type.");
         }
     }
 

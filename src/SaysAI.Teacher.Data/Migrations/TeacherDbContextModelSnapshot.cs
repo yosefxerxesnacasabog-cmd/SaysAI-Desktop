@@ -409,6 +409,9 @@ namespace SaysAI.Teacher.Data.Migrations
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CriterionScoresJson")
+                        .HasColumnType("jsonb");
+
                     b.Property<string>("Feedback")
                         .HasColumnType("text");
 

@@ -16,7 +16,7 @@ dotnet run --project src/SaysAI.Teacher.Desktop
 
 Use the real credentials only in your local environment. The app starts at teacher sign-in. See the [frontend handoff](docs/teacher-frontend-handoff.md) for connected screens, the development fixture, and verification steps.
 
-In normal mode, open a class and assessment and choose **Import evidence JSON** to load a package for that assessment. The roster refreshes after a successful import. See the [synthetic fixture guide](fixtures/evidence/README.md) for the sample package and [backend handoff](docs/contracts/assessment-results-handoff.md) for the format. Normal mode saves assessments and teacher decisions in PostgreSQL. The preview modes use fictional session data.
+Normal mode saves assessments and teacher decisions in PostgreSQL. For a submitted assessment, use **Rubric Result** to edit criterion scores and review the calculated percentage. The published screen displays evidence already available for the assessment. The [synthetic fixture guide](fixtures/evidence/README.md) and [backend handoff](docs/contracts/assessment-results-handoff.md) describe evidence intake for development and verification. Preview mode uses fictional session data.
 
 ### Run with F5 in Visual Studio
 

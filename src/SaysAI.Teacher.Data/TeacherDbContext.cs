@@ -158,6 +158,7 @@ public sealed class TeacherDbContext(DbContextOptions<TeacherDbContext> options)
             review.ToTable("teacher_reviews", rules => rules.HasCheckConstraint("ck_review_final_points", "\"FinalPoints\" >= 0"));
             review.HasKey(x => x.SessionId);
             review.Property(x => x.FinalPoints).HasPrecision(10, 2);
+            review.Property(x => x.CriterionScoresJson).HasColumnType("jsonb");
             review.HasOne<AssessmentSession>().WithOne().HasForeignKey<TeacherReview>(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
             review.HasOne<TeacherAccount>().WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
         });

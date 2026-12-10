@@ -75,7 +75,8 @@ internal sealed class DevelopmentAssessments(TeacherSession session) : IAssessme
             if (request.FinalPoints < 0 || request.FinalPoints > entry.Content.Criteria.Sum(item => item.MaxPoints))
                 throw new TeacherRequestException("Final points must be within the assessment rubric total.");
 
-            var decision = new TeacherDecision(request.FinalPoints, request.Feedback, DateTimeOffset.UtcNow);
+            var decision = new TeacherDecision(request.FinalPoints, request.Feedback, DateTimeOffset.UtcNow)
+                { CriterionScores = request.CriterionScores };
             entry.Students[index] = result with { Decision = decision, Student = result.Student with { Reviewed = true } };
             return Task.FromResult(decision);
         }
@@ -113,7 +114,8 @@ internal sealed class DevelopmentAssessments(TeacherSession session) : IAssessme
             "Andrea Lopez", "Daniel Mendoza", "Patricia Reyes", "Joshua Santos", "Maria Villanueva"];
         var started = DateTimeOffset.UtcNow.AddMinutes(-10);
         var scores = criteria.Select(item =>
-            new RubricResult(item.Name, item.MaxPoints, item.MaxPoints, "Fictional scoring evidence.")).ToArray();
+            new RubricResult(item.Name, item.MaxPoints, item.MaxPoints, "Fictional scoring evidence.")
+                { CriterionId = Guid.NewGuid() }).ToArray();
         return Enumerable.Range(1, 11).Select(number =>
         {
             var status = number switch

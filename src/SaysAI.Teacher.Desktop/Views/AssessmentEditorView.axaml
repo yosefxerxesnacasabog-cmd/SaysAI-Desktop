@@ -52,7 +52,10 @@
                                 <DataTemplate x:DataType="app:LearningMaterialInput">
                                     <Border Classes="tableRow">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <TextBlock Text="{Binding FileName}" VerticalAlignment="Center"/>
+                                            <Button Classes="back" Content="{Binding FileName}" VerticalAlignment="Center"
+                                                    ToolTip.Tip="Open reference material"
+                                                    Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenDraftMaterialCommand}"
+                                                    CommandParameter="{Binding}"/>
                                             <Button Grid.Column="1" Content="Remove"
                                                     Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).RemoveMaterialCommand}"
                                                     CommandParameter="{Binding}"/>

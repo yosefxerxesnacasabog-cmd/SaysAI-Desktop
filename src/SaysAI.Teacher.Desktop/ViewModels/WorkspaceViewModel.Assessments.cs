@@ -116,6 +116,30 @@ public partial class WorkspaceViewModel
             ClassStudentsMessage = "No students are enrolled in this class.";
     });
 
+    [RelayCommand]
+    private Task BackFromClassStudentsAsync() => RunAsync(async () =>
+    {
+        if (ActiveAssessment is { } item)
+        {
+            Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
+            await ReadRosterAsync(Roster?.Page ?? 1, refresh: true);
+        }
+        else
+            await LoadAssessmentsAsync();
+    });
+
+    [RelayCommand]
+    private Task OpenEnrolledStudentAsync(ClassStudentRow? student) =>
+        student is null ? Task.CompletedTask :
+            OpenResultAsync(new StudentAssessmentRow(student.StudentId, student.StudentName, AttemptStatus.NotAttempted, false));
+
+    [RelayCommand]
+    private Task OpenDraftMaterialAsync(LearningMaterialInput? material) => RunAsync(async () =>
+    {
+        if (material is not null && saveMaterial is not null)
+            await saveMaterial(material);
+    });
+
     private async Task LoadAssessmentsAsync()
     {
         if (ActiveClass is not { } section) return;
@@ -403,6 +427,7 @@ public partial class WorkspaceViewModel
         allRosterStudents = null;
         allRosterCounts = null;
         Result = null;
+        RubricScoreRows = [];
     }
 
     private void ResetAssessmentWorkspace()
@@ -414,7 +439,7 @@ public partial class WorkspaceViewModel
         UseCustomCriteria();
         Materials.Clear();
         CriteriaEditor = new CriteriaEditor();
-        AssessmentTitle = AssessmentDescription = Feedback = FinalPoints = "";
+        AssessmentTitle = AssessmentDescription = Feedback = "";
         Questions.Clear();
         ClearAssessmentErrors();
     }

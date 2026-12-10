@@ -212,6 +212,8 @@
                         </Border>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding OnClasses}" Spacing="16">
+                        <Button Classes="primary" Content="+ Add class" MinWidth="150" MinHeight="44"
+                                HorizontalAlignment="Right" Command="{Binding AddClassCommand}" IsVisible="{Binding !AddingClass}"/>
                         <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh classes" ToolTip.Tip="Refresh classes" Command="{Binding OpenClassesCommand}" HorizontalAlignment="Right"/>
                         <Border Classes="card" IsVisible="{Binding AddingClass}">
                             <StackPanel Spacing="12">
@@ -242,32 +244,33 @@
                         <StackPanel IsVisible="{Binding ClassesLoaded}">
                             <TextBlock Classes="muted" Text="Create your first class to start setting up assessments." IsVisible="{Binding !Classes.Count}"/>
                         </StackPanel>
-                        <ItemsControl ItemsSource="{Binding Classes}">
+                        <ItemsControl ItemsSource="{Binding ClassCards}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <UniformGrid Columns="{Binding $parent[views:MainWindow].ClassCardColumns}" ColumnSpacing="14" RowSpacing="14"/>
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="app:ClassSectionDetails">
+                                <DataTemplate x:DataType="vm:ClassCard">
                                     <Border Classes="panel">
                                         <StackPanel>
-                                            <Button Classes="primary" CornerRadius="12,12,0,0" Padding="14" MinHeight="80"
+                                            <Button Classes="primary classHeader" Classes.alternate="{Binding Alternate}" Classes.deep="{Binding Deep}"
+                                                    CornerRadius="12,12,0,0" Padding="14" MinHeight="80"
                                                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
                                                     Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenClassCommand}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="{Binding SectionName, StringFormat='Open class {0}'}">
+                                                    CommandParameter="{Binding Section}" AutomationProperties.Name="{Binding Section.SectionName, StringFormat='Open class {0}'}">
                                                 <StackPanel Spacing="5">
-                                                    <TextBlock Text="{Binding SectionName}" Foreground="White" FontSize="18" FontWeight="Bold"/>
-                                                    <TextBlock Text="{Binding Subject}" Foreground="White"/>
+                                                    <TextBlock Text="{Binding Section.SectionName}" Foreground="White" FontSize="18" FontWeight="Bold"/>
+                                                    <TextBlock Text="{Binding Section.Subject}" Foreground="White"/>
                                                 </StackPanel>
                                             </Button>
                                             <StackPanel Margin="14" Spacing="8">
-                                                <TextBlock Text="{Binding GradeLevel, StringFormat='Grade level  {0}'}" Classes="label"/>
-                                                <SelectableTextBlock Text="{Binding Id, StringFormat='Class ID  {0}'}" TextWrapping="Wrap"/>
-                                                <SelectableTextBlock Text="{Binding InviteCode, StringFormat='Invite code  {0}'}"/>
+                                                <TextBlock Text="{Binding Section.GradeLevel, StringFormat='Grade level  {0}'}" Classes="label"/>
+                                                <SelectableTextBlock Text="{Binding ShortId, StringFormat='Class ID  {0}'}" ToolTip.Tip="{Binding Section.Id}"/>
+                                                <SelectableTextBlock Text="{Binding Section.InviteCode, StringFormat='Invite code  {0}'}"/>
                                                 <Button Content="Copy invite code"
                                                         Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).CopyInviteCommand}"
-                                                        CommandParameter="{Binding InviteCode}"/>
+                                                        CommandParameter="{Binding Section.InviteCode}"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -346,6 +349,8 @@
                         </ItemsControl></StackPanel></Border>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding OnAssessments}" Spacing="16">
+                        <Button Classes="primary" Content="+ Add assessment" MinWidth="175" MinHeight="44"
+                                HorizontalAlignment="Right" Command="{Binding AddAssessmentCommand}" IsVisible="{Binding HasAssessments}"/>
                         <WrapPanel ItemSpacing="10" LineSpacing="8">
                             <Button Classes="iconOnly" Content="←" AutomationProperties.Name="Back to classes" ToolTip.Tip="Back to classes" Command="{Binding OpenClassesCommand}"/>
                             <TextBox Width="210" AutomationProperties.Name="Search assessment titles" PlaceholderText="Search titles" Text="{Binding AssessmentSearch}"/>
@@ -384,22 +389,30 @@
                         </ItemsControl></StackPanel></Border>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding OnClassStudents}" Spacing="16">
-                        <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh class enrollments" ToolTip.Tip="Refresh class enrollments" Command="{Binding OpenClassStudentsCommand}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Classes="back" Content="← Back to assessments" Command="{Binding BackFromClassStudentsCommand}"/>
+                            <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh class enrollments" ToolTip.Tip="Refresh class enrollments" Command="{Binding OpenClassStudentsCommand}"/>
+                        </StackPanel>
+                        <TextBlock Classes="muted" Text="This list shows everyone enrolled in the class. Open an assessment to review participation and scores."/>
                         <Border Classes="panel">
                             <StackPanel>
-                                <Border Classes="band"><TextBlock Classes="section" Text="Enrolled students"/></Border>
+                                <Border Classes="band"><TextBlock Classes="section" Text="{Binding ClassStudents.Count, StringFormat='Enrolled students ({0})'}"/></Border>
                                 <TextBlock Margin="16,10" Classes="muted" Text="{Binding ClassStudentsMessage}"
                                            IsVisible="{Binding ClassStudentsMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 <ItemsControl ItemsSource="{Binding ClassStudents}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="app:ClassStudentRow">
                                             <Border Classes="tableRow">
-                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                                     <Border Classes="avatar" Width="30" Height="30">
                                                         <TextBlock Classes="avatar" FontSize="10" Text="{Binding StudentName, Converter={x:Static vm:PresentationConverters.Initials}}"/>
                                                     </Border>
-                                                    <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding StudentName}"/>
-                                                </StackPanel>
+                                                    <TextBlock Grid.Column="1" Classes="label" VerticalAlignment="Center" Text="{Binding StudentName}"/>
+                                                    <Button Grid.Column="2" Content="View result"
+                                                            IsVisible="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).ActiveAssessment, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenEnrolledStudentCommand}"
+                                                            CommandParameter="{Binding}"/>
+                                                </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
@@ -510,7 +523,6 @@
                             <TextBlock Text="Participation and student results are waiting for the results service." Classes="muted" IsVisible="{Binding !HasResults}"/>
                             <WrapPanel ItemSpacing="10" LineSpacing="8">
                                 <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh assessment roster" ToolTip.Tip="Refresh assessment roster" Command="{Binding LoadRosterCommand}" IsVisible="{Binding HasResults}"/>
-                                <Button Content="Import evidence JSON" Command="{Binding ImportEvidenceCommand}" IsVisible="{Binding CanImportEvidence}"/>
                             </WrapPanel>
                             <StackPanel IsVisible="{Binding Roster, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="16">
                                 <UniformGrid Columns="3" ColumnSpacing="12">
@@ -615,12 +627,6 @@
                 </StackPanel>
             </ScrollViewer>
             <StackPanel Grid.Row="2" Margin="25,0,25,8" MaxWidth="1180" Spacing="5">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" IsEnabled="{Binding !Busy}" Margin="0,6,0,0">
-                    <Border IsVisible="{Binding OnClasses}">
-                        <Button Classes="primary" Content="+ Add class" Command="{Binding AddClassCommand}" IsVisible="{Binding !AddingClass}"/>
-                    </Border>
-                    <Button Classes="primary" Content="+ Add assessment" Command="{Binding AddAssessmentCommand}" IsVisible="{Binding OnAssessments}"/>
-                </StackPanel>
                 <Border Padding="12" CornerRadius="8" Background="{StaticResource ErrorFillBrush}"
                         IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Text="{Binding Error}" Classes="error"/>

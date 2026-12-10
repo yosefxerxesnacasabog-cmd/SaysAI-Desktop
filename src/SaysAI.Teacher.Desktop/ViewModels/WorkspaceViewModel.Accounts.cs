@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -28,7 +29,9 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string? passwordError;
     [ObservableProperty] private string? confirmPasswordError;
 
-    [ObservableProperty] private IReadOnlyList<ClassSectionDetails> classes = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ClassCards))]
+    private IReadOnlyList<ClassSectionDetails> classes = [];
+    public IReadOnlyList<ClassCard> ClassCards => Classes.Select((section, index) => new ClassCard(section, index % 3)).ToArray();
     [ObservableProperty] private bool classesLoaded;
     [ObservableProperty] private bool addingClass;
     [ObservableProperty] private string sectionName = "";
@@ -196,4 +199,11 @@ public partial class WorkspaceViewModel
 
         return true;
     }
+}
+
+public sealed record ClassCard(ClassSectionDetails Section, int ColorIndex)
+{
+    public string ShortId => Section.Id.ToString("N")[..8].ToUpperInvariant();
+    public bool Alternate => ColorIndex == 1;
+    public bool Deep => ColorIndex == 2;
 }

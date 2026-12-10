@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SaysAI.Teacher.Application;
 
@@ -42,10 +43,10 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
         if (!studentAnswers.Any(text => !string.IsNullOrWhiteSpace(text)))
             throw new TeacherRequestException("Submitted session has no saved Student answer evidence.", nameof(sessionId));
         var maxima = await context.RubricCriteria.AsNoTracking().Where(c => c.AssessmentId == assessmentId)
-            .Select(c => c.MaxPoints).ToListAsync(cancellationToken);
+            .ToDictionaryAsync(c => c.Id, c => c.MaxPoints, cancellationToken);
         decimal maximum = 0;
         if (maxima.Count == 0) throw new TeacherRequestException("Assessment rubric is missing.", "Criteria");
-        foreach (decimal points in maxima)
+        foreach (decimal points in maxima.Values)
         {
             if (points <= 0 || !AssessmentLimits.IsStoredPoints(points) || points > AssessmentLimits.MaximumStoredPoints - maximum)
                 throw new TeacherRequestException("Assessment rubric maximum is invalid or exceeds the stored score range.", "Criteria");
@@ -56,6 +57,22 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
         var review = await context.TeacherReviews.SingleOrDefaultAsync(r => r.SessionId == sessionId, cancellationToken);
         if (review is not null && review.TeacherId != teacherId)
             throw new TeacherRequestException("Existing teacher decision is unavailable.", nameof(sessionId));
+        string? scoresJson = review?.CriterionScoresJson;
+        if (request.CriterionScores is { } scores)
+        {
+            var validatedScores = new Dictionary<Guid, decimal>(scores);
+            if (validatedScores.Count != maxima.Count || validatedScores.Any(score =>
+                    !maxima.TryGetValue(score.Key, out decimal limit) ||
+                    !AssessmentLimits.IsStoredPoints(score.Value) || score.Value > limit))
+                throw new TeacherRequestException("Enter a valid score within the maximum for each rubric criterion.", "CriterionScores");
+            if (validatedScores.Values.Sum() != request.FinalPoints)
+                throw new TeacherRequestException("The total must equal the sum of the rubric scores.", "FinalPoints");
+            scoresJson = JsonSerializer.Serialize(validatedScores);
+        }
+        else if (scoresJson is not null && review!.FinalPoints != request.FinalPoints)
+        {
+            throw new TeacherRequestException("Update the rubric scores to change the total.", "CriterionScores");
+        }
         DateTimeOffset reviewedAt = EvidenceIntakeRules.NormalizeTimestamp(DateTimeOffset.UtcNow);
         if (review is not null && reviewedAt <= review.ReviewedAt)
         {
@@ -70,12 +87,13 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
             context.TeacherReviews.Add(review);
         }
         review.FinalPoints = request.FinalPoints;
+        review.CriterionScoresJson = scoresJson;
         review.Feedback = request.Feedback; // Optional text is preserved exactly, including whitespace and empty string.
         review.ReviewedAt = reviewedAt;
         await context.SaveChangesAsync(cancellationToken);
         await context.Entry(review).ReloadAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new(review.FinalPoints, review.Feedback, review.ReviewedAt);
+        return ToDecision(review);
     }
 
     public async Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, int page, CancellationToken cancellationToken = default)
@@ -164,11 +182,19 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
         var conversation = await context.TranscriptEntries.AsNoTracking().Where(t => t.SessionId == attempt.Id).OrderBy(t => t.Position)
             .Select(t => new TranscriptTurn(t.Position, t.Speaker, t.Text)).ToListAsync(cancellationToken);
         var review = await context.TeacherReviews.AsNoTracking().Where(r => r.SessionId == attempt.Id)
-            .Select(r => new TeacherDecision(r.FinalPoints, r.Feedback, r.ReviewedAt)).SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new(new(student.Id, student.Name, attempt.Status, attempt.Status == AttemptStatus.Submitted && review is not null), attempt.Id, attempt.StartedAt, attempt.SubmittedAt,
-            rubric, conversation, attempt.AiSummary, attempt.AiSuggestedPoints, review);
+            rubric, conversation, attempt.AiSummary, attempt.AiSuggestedPoints, review is null ? null : ToDecision(review));
     }
+
+    private static TeacherDecision ToDecision(TeacherReview review) =>
+        new(review.FinalPoints, review.Feedback, review.ReviewedAt)
+        {
+            CriterionScores = review.CriterionScoresJson is { } json
+                ? JsonSerializer.Deserialize<Dictionary<Guid, decimal>>(json)
+                : null
+        };
 
     private static async Task<Guid> OwnedClass(TeacherDbContext context, Guid assessmentId, Guid teacherId, CancellationToken ct)
     {

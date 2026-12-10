@@ -126,6 +126,7 @@ public sealed class TeacherReview
     public Guid SessionId { get; set; }
     public Guid TeacherId { get; set; }
     public decimal FinalPoints { get; set; }
+    public string? CriterionScoresJson { get; set; }
     public string? Feedback { get; set; }
     public DateTimeOffset ReviewedAt { get; set; }
 }

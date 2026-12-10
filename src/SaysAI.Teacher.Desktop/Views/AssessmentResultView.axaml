@@ -73,28 +73,38 @@
                         <StackPanel Margin="0,8,0,12">
                             <TextBlock Margin="16,7" Classes="muted" Text="No rubric results are available." IsVisible="{Binding !Result.Rubric.Count}"/>
                             <Border Classes="tableHeader" IsVisible="{Binding Result.Rubric.Count, Converter={x:Static vm:PresentationConverters.HasItems}}">
-                                <Grid ColumnDefinitions="*,76,76" ColumnSpacing="10">
+                                <Grid ColumnDefinitions="*,96,76" ColumnSpacing="10">
                                     <TextBlock Classes="label" Text="Criterion"/>
-                                    <TextBlock Classes="label" Grid.Column="1" Text="AI points"/>
+                                    <TextBlock Classes="label" Grid.Column="1" Text="Score"/>
                                     <TextBlock Classes="label" Grid.Column="2" Text="Max points"/>
                                 </Grid>
                             </Border>
-                            <ItemsControl ItemsSource="{Binding Result.Rubric}">
+                            <ItemsControl ItemsSource="{Binding RubricScoreRows}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="app:RubricResult">
+                                    <DataTemplate x:DataType="vm:RubricScoreRow">
                                         <Border Classes="tableRow">
-                                            <Grid ColumnDefinitions="*,76,76" ColumnSpacing="10">
+                                            <Grid ColumnDefinitions="*,96,76" ColumnSpacing="10">
                                                 <StackPanel Spacing="5">
                                                     <TextBlock Classes="label" Text="{Binding Criterion}"/>
                                                     <TextBlock Classes="muted" Text="{Binding Evidence}"/>
+                                                    <TextBlock Classes="muted" Text="{Binding OriginalAiScore, StringFormat='Original AI score  {0}'}"/>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding SuggestedPoints}"/>
+                                                <TextBox Grid.Column="1" AutomationProperties.Name="{Binding Criterion, StringFormat='Score for {0}'}"
+                                                         Text="{Binding Score, Mode=TwoWay}"
+                                                         IsReadOnly="{Binding !$parent[Window].((vm:WorkspaceViewModel)DataContext).CanReview}"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding MaxPoints}"/>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <StackPanel Margin="16,12,16,0" Spacing="4" IsVisible="{Binding CanReview}">
+                                <TextBlock Classes="muted" IsVisible="{Binding HasTotalOnlyDecision}"
+                                           Text="The earlier decision saved a total only. Enter the criterion scores to update it."/>
+                                <TextBlock Classes="label" Text="{Binding RubricScoreTotal}"/>
+                                <TextBlock Classes="label" Text="{Binding ScorePercentage, StringFormat='Percentage  {0}'}"/>
+                                <TextBlock Classes="muted" Text="Percentage is the sum of your criterion scores divided by the total possible rubric points, multiplied by 100."/>
+                            </StackPanel>
                         </StackPanel>
                     </TabItem>
                     <TabItem Classes="resultTab" Header="Conversation" IsVisible="{Binding HasAttempt}">
@@ -160,14 +170,7 @@
                             <TextBlock Classes="muted" Text="Final scoring becomes available when the student submits."
                                        IsVisible="{Binding !CanReview}"/>
                             <StackPanel Spacing="9" IsVisible="{Binding CanReview}">
-                                <Button Classes="gold" Content="Use AI suggested points" Command="{Binding UseSuggestedPointsCommand}"
-                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding CanUseSuggestedPoints}"/>
-                                <StackPanel Spacing="4">
-                                    <TextBlock Classes="label" Text="Score"/>
-                                    <TextBox AutomationProperties.Name="Score" Text="{Binding FinalPoints}"/>
-                                    <TextBlock Classes="label" Text="{Binding ScorePercentage, StringFormat='Percentage  {0}'}"/>
-                                    <TextBlock Classes="muted" Text="Score ÷ total rubric points × 100"/>
-                                </StackPanel>
+                                <TextBlock Classes="muted" Text="Set each criterion’s score in Rubric Result, then save your decision."/>
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="label" Text="Feedback (optional)"/>
                                     <TextBox AutomationProperties.Name="Feedback (optional)" Text="{Binding Feedback}"

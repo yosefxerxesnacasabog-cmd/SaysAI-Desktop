@@ -10,6 +10,36 @@ namespace SaysAI.Teacher.Tests;
 public sealed class TeacherDecisionPostgresTests(PostgresFixture database) : IClassFixture<PostgresFixture>
 {
     [PostgresFact]
+    public async Task Criterion_scores_reopen_separately_from_original_AI_scores_and_reject_invalid_edits()
+    {
+        using var services = database.NewServices();
+        var scenario = await BackendWorkflowScenario.CreateAsync(services, database);
+        var results = services.GetRequiredService<IAssessmentResults>();
+        var original = await results.GetAsync(scenario.Assessment.Id, scenario.Students[7]);
+        var scores = new Dictionary<Guid, decimal>
+        {
+            [original.Rubric[0].CriterionId!.Value] = 8m,
+            [original.Rubric[1].CriterionId!.Value] = 4m
+        };
+        await results.SaveDecisionAsync(scenario.SubmittedSessionId,
+            new(12m, "Reviewed") { CriterionScores = scores });
+        scores[original.Rubric[1].CriterionId!.Value] = 6m;
+        await Assert.ThrowsAsync<TeacherRequestException>(() => results.SaveDecisionAsync(scenario.SubmittedSessionId,
+            new(14m, "Invalid") { CriterionScores = scores }));
+
+        using var fresh = database.NewServices();
+        fresh.GetRequiredService<TeacherSession>().SignIn(scenario.Teacher);
+        var reopened = await fresh.GetRequiredService<IAssessmentResults>().GetAsync(scenario.Assessment.Id, scenario.Students[7]);
+        var decision = Assert.IsType<TeacherDecision>(reopened.Decision);
+        Assert.Equal(12m, decision.FinalPoints);
+        Assert.Equal("Reviewed", decision.Feedback);
+        Assert.Equal(8m, decision.CriterionScores![original.Rubric[0].CriterionId!.Value]);
+        Assert.Equal(4m, decision.CriterionScores[original.Rubric[1].CriterionId!.Value]);
+        Assert.Equal(original.AiSuggestedPoints, reopened.AiSuggestedPoints);
+        Assert.Equal(original.Rubric, reopened.Rubric);
+    }
+
+    [PostgresFact]
     public async Task Zero_exact_maximum_and_two_decimal_scores_upsert_one_review_and_preserve_all_original_evidence()
     {
         using var services = database.NewServices(); var scenario = await BackendWorkflowScenario.CreateAsync(services, database);

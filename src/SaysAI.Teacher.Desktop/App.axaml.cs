@@ -53,7 +53,7 @@ public partial class App : Avalonia.Application
                 window.CopyTextAsync, window.PickMaterialsAsync, preview is null ? null : preview.EnterAsync,
                 development is null ? services.GetService<IAssessmentDetails>() : null,
                 development is null ? services.GetService<IAssessmentEvidenceImport>() : null,
-                window.PickEvidenceAsync, window.SaveMaterialAsync,
+                window.PickEvidenceAsync, window.OpenMaterialAsync,
                 development is null ? services.GetService<IClassEnrollments>() : null,
                 development is null ? services.GetService<IAssessmentMaterials>() : null,
                 development is null ? services.GetService<IAssessmentRosterQueries>() : null);
