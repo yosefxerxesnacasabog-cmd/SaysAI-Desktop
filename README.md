@@ -14,7 +14,7 @@ dotnet ef database update --project src/SaysAI.Teacher.Data --startup-project sr
 dotnet run --project src/SaysAI.Teacher.Desktop
 ```
 
-Use the real credentials only in your local environment. The desktop currently opens the starter window. The teacher flows are ready for the Avalonia screen bindings.
+Use the real credentials only in your local environment. The app starts at teacher sign-in. See the [frontend handoff](docs/teacher-frontend-handoff.md) for connected screens, the development fixture, and verification steps.
 
 ## Team handoff
 

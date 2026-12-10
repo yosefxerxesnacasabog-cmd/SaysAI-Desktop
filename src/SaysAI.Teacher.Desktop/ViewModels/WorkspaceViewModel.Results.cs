@@ -1,0 +1,112 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using SaysAI.Teacher.Application;
+
+namespace SaysAI.Teacher.Desktop.ViewModels;
+
+public partial class WorkspaceViewModel
+{
+    private readonly IAssessmentResults? results;
+
+    [ObservableProperty] private AssessmentRosterPage? roster;
+    [ObservableProperty] private StudentAssessmentResult? result;
+    [ObservableProperty] private string finalPoints = "";
+    [ObservableProperty] private string feedback = "";
+
+    public bool HasResults => results is not null;
+    public bool HasPreviousPage => Roster?.Page > 1;
+    public bool HasNextPage => Roster is { } page && page.Page < PageCount;
+    public int PageCount => Roster is { } page
+        ? Math.Max(1, (int)Math.Ceiling((double)page.TotalStudents / AssessmentRosterPage.PageSize))
+        : 1;
+    public string? PageLabel => Roster is { } page ? $"Page {page.Page} of {PageCount} · {page.TotalStudents} students" : null;
+    public bool HasAttempt => Result?.SessionId is not null && Result.Student.Status != AttemptStatus.NotAttempted;
+    public bool CanReview => HasAttempt && Result?.Student.Status == AttemptStatus.Submitted;
+    public string? ResultStatus => Result is { } item ? StatusLabel(item.Student.Status) : null;
+    public string? StartedDisplay => Result?.StartedAt is { } started ? FormatManila(started) : null;
+    public string? SubmittedDisplay => Result?.SubmittedAt is { } submitted ? FormatManila(submitted) : null;
+    public string? ReviewedDisplay => Result?.Decision is { } decision ? FormatManila(decision.ReviewedAt) : null;
+
+    public static string StatusLabel(AttemptStatus status) => status switch
+    {
+        AttemptStatus.NotAttempted => "Not Attempted",
+        AttemptStatus.InProgress => "In Progress",
+        AttemptStatus.Submitted => "Submitted",
+        _ => status.ToString()
+    };
+
+    partial void OnRosterChanged(AssessmentRosterPage? value)
+    {
+        OnPropertyChanged(nameof(HasPreviousPage));
+        OnPropertyChanged(nameof(HasNextPage));
+        OnPropertyChanged(nameof(PageLabel));
+    }
+
+    partial void OnResultChanged(StudentAssessmentResult? value)
+    {
+        OnPropertyChanged(nameof(HasAttempt));
+        OnPropertyChanged(nameof(CanReview));
+        OnPropertyChanged(nameof(ResultStatus));
+        OnPropertyChanged(nameof(StartedDisplay));
+        OnPropertyChanged(nameof(SubmittedDisplay));
+        OnPropertyChanged(nameof(ReviewedDisplay));
+    }
+
+    [RelayCommand]
+    private Task LoadRosterAsync() => RunAsync(() => ReadRosterAsync(Roster?.Page ?? 1));
+
+    [RelayCommand]
+    private Task PreviousPageAsync() => RunAsync(() =>
+        HasPreviousPage ? ReadRosterAsync(Roster!.Page - 1) : Task.CompletedTask);
+
+    [RelayCommand]
+    private Task NextPageAsync() => RunAsync(() =>
+        HasNextPage ? ReadRosterAsync(Roster!.Page + 1) : Task.CompletedTask);
+
+    private async Task ReadRosterAsync(int page)
+    {
+        if (results is not null && ActiveAssessment is { } item)
+            Roster = await results.GetRosterAsync(item.Id, page);
+    }
+
+    [RelayCommand]
+    private Task OpenResultAsync(StudentAssessmentRow? row) => RunAsync(async () =>
+    {
+        if (results is null || ActiveAssessment is not { } item || row is null) return;
+        Result = await results.GetAsync(item.Id, row.StudentId);
+        FinalPoints = Result.Decision?.FinalPoints.ToString(CultureInfo.CurrentCulture) ?? "";
+        Feedback = Result.Decision?.Feedback ?? "";
+        Navigate(Screen.Result, row.StudentName, item.Title);
+    });
+
+    [RelayCommand]
+    private Task BackToAssessmentAsync() => RunAsync(async () =>
+    {
+        if (ActiveAssessment is not { } item) return;
+        Result = null;
+        FinalPoints = Feedback = "";
+        Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
+        await ReadRosterAsync(Roster?.Page ?? 1);
+    });
+
+    [RelayCommand]
+    private Task SaveDecisionAsync() => RunAsync(async () =>
+    {
+        if (results is null || !CanReview || Result is not { SessionId: { } id } result) return;
+        if (!decimal.TryParse(FinalPoints, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal points) || points < 0)
+            throw new TeacherRequestException("Enter nonnegative final points.");
+        if (AssessmentContent is { } content && points > content.Criteria.Sum(criterion => criterion.MaxPoints))
+            throw new TeacherRequestException("Final points cannot exceed the assessment rubric total.");
+
+        string? comments = string.IsNullOrWhiteSpace(Feedback) ? null : Feedback.Trim();
+        var saved = await results.SaveDecisionAsync(id, new SaveTeacherDecision(points, comments));
+        Result = result with { Decision = saved, Student = result.Student with { Reviewed = true } };
+        FinalPoints = saved.FinalPoints.ToString(CultureInfo.CurrentCulture);
+        Feedback = saved.Feedback ?? "";
+        Notice = "Teacher decision saved.";
+    });
+}
