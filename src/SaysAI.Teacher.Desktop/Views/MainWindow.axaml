@@ -438,15 +438,7 @@
                                                 <TextBlock Classes="error" Text="{Binding AssessmentDescriptionError}"
                                                            IsVisible="{Binding AssessmentDescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                         </StackPanel>
-                                        <StackPanel Spacing="5">
-                                            <TextBlock Text="Deadline in Manila" Classes="label"/>
-                                            <WrapPanel ItemSpacing="10" LineSpacing="8">
-                                                <DatePicker AutomationProperties.Name="Deadline date" MonthFormat="MMMM" SelectedDate="{Binding DeadlineDate}"/>
-                                                <TimePicker AutomationProperties.Name="Deadline time" SelectedTime="{Binding DeadlineTime}" ClockIdentifier="12HourClock"/>
-                                            </WrapPanel>
-                                                <TextBlock Classes="error" Text="{Binding DeadlineError}"
-                                                           IsVisible="{Binding DeadlineError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                                        </StackPanel>
+                                        <views:AssessmentDeadlineView/>
                                         <WrapPanel ItemSpacing="10" LineSpacing="8">
                                             <Button Content="Save changes" Command="{Binding SaveEditCommand}" Classes="primary"/>
                                             <Button Content="Cancel edit" Command="{Binding CancelEditCommand}"/>

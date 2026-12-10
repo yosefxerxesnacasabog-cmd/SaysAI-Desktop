@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SaysAI.Teacher.Desktop.ViewModels"
              xmlns:app="using:SaysAI.Teacher.Application"
+             xmlns:views="using:SaysAI.Teacher.Desktop.Views"
              x:Class="SaysAI.Teacher.Desktop.Views.AssessmentEditorView"
              x:DataType="vm:WorkspaceViewModel" x:CompileBindings="True">
     <StackPanel Spacing="17">
@@ -33,15 +34,7 @@
                         <TextBlock Classes="error" Text="{Binding AssessmentDescriptionError}"
                                    IsVisible="{Binding AssessmentDescriptionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                     </StackPanel>
-                    <StackPanel Spacing="5">
-                        <TextBlock Classes="label" Text="Deadline in Manila"/>
-                        <WrapPanel ItemSpacing="9" LineSpacing="7">
-                            <DatePicker AutomationProperties.Name="Deadline date" MonthFormat="MMMM" SelectedDate="{Binding DeadlineDate}"/>
-                            <TimePicker AutomationProperties.Name="Deadline time" SelectedTime="{Binding DeadlineTime}" ClockIdentifier="12HourClock"/>
-                        </WrapPanel>
-                        <TextBlock Classes="error" Text="{Binding DeadlineError}"
-                                   IsVisible="{Binding DeadlineError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
+                    <views:AssessmentDeadlineView/>
                     <StackPanel Spacing="7">
                         <TextBlock Classes="label" Text="Reference Materials"/>
                         <TextBlock Classes="muted" Text="{Binding AttachmentLimitHint}"/>

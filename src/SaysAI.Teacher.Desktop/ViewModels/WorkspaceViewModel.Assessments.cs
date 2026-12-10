@@ -13,6 +13,7 @@ namespace SaysAI.Teacher.Desktop.ViewModels;
 public partial class WorkspaceViewModel
 {
     private static readonly TimeZoneInfo Manila = TimeZoneInfo.FindSystemTimeZoneById("Asia/Manila");
+    private static readonly string[] DeadlineTimeFormats = ["h:mm tt", "h:mmtt", "h tt", "htt"];
     private readonly IAssessments? assessments;
     private readonly IAssessmentDeletion deletion;
     private readonly IAssessmentDetails? assessmentDetails;
@@ -33,6 +34,7 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string assessmentDescription = "";
     [ObservableProperty] private DateTimeOffset? deadlineDate;
     [ObservableProperty] private TimeSpan? deadlineTime;
+    [ObservableProperty] private string deadlineTimeInput = "";
     [ObservableProperty] private string? assessmentTitleError;
     [ObservableProperty] private string? assessmentDescriptionError;
     [ObservableProperty] private string? deadlineError;
@@ -76,8 +78,40 @@ public partial class WorkspaceViewModel
     partial void OnActiveAssessmentChanged(AssessmentSummary? value) => OnPropertyChanged(nameof(DeadlineDisplay));
     partial void OnAssessmentTitleChanged(string value) => AssessmentTitleError = null;
     partial void OnAssessmentDescriptionChanged(string value) => AssessmentDescriptionError = null;
-    partial void OnDeadlineDateChanged(DateTimeOffset? value) => DeadlineError = null;
-    partial void OnDeadlineTimeChanged(TimeSpan? value) => DeadlineError = null;
+    public DateTime? CalendarDeadlineDate
+    {
+        get => DeadlineDate?.Date;
+        set => DeadlineDate = value is { } date
+            ? new DateTimeOffset(DateTime.SpecifyKind(date.Date, DateTimeKind.Unspecified), Manila.GetUtcOffset(date.Date))
+            : null;
+    }
+
+    partial void OnDeadlineDateChanged(DateTimeOffset? value)
+    {
+        DeadlineError = null;
+        OnPropertyChanged(nameof(CalendarDeadlineDate));
+    }
+
+    partial void OnDeadlineTimeChanged(TimeSpan? value) => DeadlineTimeInput = FormatDeadlineTime(value);
+    partial void OnDeadlineTimeInputChanged(string value) => DeadlineError = null;
+
+    [RelayCommand]
+    private void UseDeadlineTime(string time) => DeadlineTimeInput = time;
+
+    private static string FormatDeadlineTime(TimeSpan? time) => time is { } value
+        ? DateTime.MinValue.Add(value).ToString("h:mm tt", CultureInfo.InvariantCulture)
+        : "";
+
+    private TimeSpan? EnteredDeadlineTime
+    {
+        get
+        {
+            string input = DeadlineTimeInput?.Trim() ?? "";
+            if (input == FormatDeadlineTime(DeadlineTime)) return DeadlineTime;
+            return DateTime.TryParseExact(input, DeadlineTimeFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces, out DateTime time) ? time.TimeOfDay : null;
+        }
+    }
 
     internal static string FormatManila(DateTimeOffset value) =>
         TimeZoneInfo.ConvertTime(value, Manila).ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-PH")) + " (Manila time)";
@@ -162,6 +196,7 @@ public partial class WorkspaceViewModel
         ClearAssessmentErrors();
         DeadlineDate = null;
         DeadlineTime = null;
+        DeadlineTimeInput = "";
         CriteriaEditor = new CriteriaEditor();
         Materials.Clear();
         UseCustomCriteria();
@@ -336,6 +371,7 @@ public partial class WorkspaceViewModel
         AssessmentDescription = item.Description;
         DeadlineDate = local;
         DeadlineTime = local.TimeOfDay;
+        DeadlineTimeInput = FormatDeadlineTime(DeadlineTime);
         ClearAssessmentErrors();
         EditingAssessment = true;
     }
@@ -405,14 +441,16 @@ public partial class WorkspaceViewModel
     private void ValidateDescriptionAndDeadline()
     {
         AssessmentDescriptionError = string.IsNullOrWhiteSpace(AssessmentDescription) ? "Description is required." : null;
-        DeadlineError = DeadlineDate is null || DeadlineTime is null ? "Select a deadline date and time in Manila." : null;
+        DeadlineError = DeadlineDate is null ? "Choose a deadline date."
+            : EnteredDeadlineTime is null ? "Enter a time with AM or PM, such as 3:30 PM."
+            : null;
     }
 
     private void ClearAssessmentErrors() => AssessmentTitleError = AssessmentDescriptionError = DeadlineError = QuestionsError = null;
 
     private DateTimeOffset ReadDeadline()
     {
-        var local = DeadlineDate!.Value.Date + DeadlineTime!.Value;
+        var local = DeadlineDate!.Value.Date + EnteredDeadlineTime!.Value;
         return new DateTimeOffset(local, Manila.GetUtcOffset(local)).ToUniversalTime();
     }
 

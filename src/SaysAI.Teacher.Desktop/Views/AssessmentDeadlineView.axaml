@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SaysAI.Teacher.Desktop.ViewModels"
+             x:Class="SaysAI.Teacher.Desktop.Views.AssessmentDeadlineView"
+             x:DataType="vm:WorkspaceViewModel" x:CompileBindings="True">
+    <Border Classes="assessmentSection" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Text="Deadline" Classes="label" VerticalAlignment="Center"/>
+                <Border Grid.Column="1" Classes="detailPoints">
+                    <TextBlock Text="Manila time" Classes="muted" FontSize="12"/>
+                </Border>
+            </Grid>
+            <WrapPanel ItemSpacing="14" LineSpacing="10">
+                <StackPanel Spacing="5" Width="215">
+                    <TextBlock Text="Date" Classes="muted"/>
+                    <CalendarDatePicker AutomationProperties.Name="Deadline date"
+                                        PlaceholderText="Choose a date"
+                                        SelectedDateFormat="Custom" CustomDateFormatString="MMM d, yyyy"
+                                        SelectedDate="{Binding CalendarDeadlineDate, Mode=TwoWay}"
+                                        HorizontalAlignment="Stretch"/>
+                </StackPanel>
+                <StackPanel Spacing="5" Width="220">
+                    <TextBlock Text="Time" Classes="muted"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                        <TextBox AutomationProperties.Name="Deadline time" PlaceholderText="e.g. 3:30 PM"
+                                 Text="{Binding DeadlineTimeInput, Mode=TwoWay}" VerticalContentAlignment="Center"/>
+                        <Button Grid.Column="1" Content="Times ▾" ToolTip.Tip="Choose a common deadline time"
+                                AutomationProperties.Name="Common deadline times">
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem Header="Morning · 8:00 AM" Command="{Binding UseDeadlineTimeCommand}" CommandParameter="8:00 AM"/>
+                                    <MenuItem Header="Noon · 12:00 PM" Command="{Binding UseDeadlineTimeCommand}" CommandParameter="12:00 PM"/>
+                                    <MenuItem Header="Afternoon · 5:00 PM" Command="{Binding UseDeadlineTimeCommand}" CommandParameter="5:00 PM"/>
+                                    <MenuItem Header="End of day · 11:59 PM" Command="{Binding UseDeadlineTimeCommand}" CommandParameter="11:59 PM"/>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </WrapPanel>
+            <TextBlock Classes="error" Text="{Binding DeadlineError}" TextWrapping="Wrap"
+                       IsVisible="{Binding DeadlineError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        </StackPanel>
+    </Border>
+</UserControl>
