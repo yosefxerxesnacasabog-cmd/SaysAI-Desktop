@@ -26,7 +26,12 @@ public sealed record AssessmentRosterPage(
     public const int PageSize = 10;
 }
 
-public sealed record RubricResult(string Criterion, decimal MaxPoints, decimal SuggestedPoints, string? Evidence);
+public sealed record RubricResult(string Criterion, decimal MaxPoints, decimal SuggestedPoints, string? Evidence)
+{
+    public Guid? CriterionId { get; init; }
+    public bool HasSuggestedPoints { get; init; } = true;
+    public decimal? AvailableSuggestedPoints => HasSuggestedPoints ? SuggestedPoints : null;
+}
 public sealed record TranscriptTurn(int Position, TranscriptSpeaker Speaker, string Text);
 public sealed record TeacherDecision(decimal FinalPoints, string? Feedback, DateTimeOffset ReviewedAt);
 public sealed record SaveTeacherDecision(decimal FinalPoints, string? Feedback);
@@ -42,9 +47,14 @@ public sealed record StudentAssessmentResult(
     decimal? AiSuggestedPoints,
     TeacherDecision? Decision);
 
-public interface IAssessmentResults
+// Compatible read-only capability alongside the complete IAssessmentResults service.
+public interface IAssessmentResultReads
 {
     Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, int page, CancellationToken cancellationToken = default);
     Task<StudentAssessmentResult> GetAsync(Guid assessmentId, Guid studentId, CancellationToken cancellationToken = default);
+}
+
+public interface IAssessmentResults : IAssessmentResultReads
+{
     Task<TeacherDecision> SaveDecisionAsync(Guid sessionId, SaveTeacherDecision request, CancellationToken cancellationToken = default);
 }
