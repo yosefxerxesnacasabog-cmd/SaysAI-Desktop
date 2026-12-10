@@ -212,8 +212,6 @@
                         </Border>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding OnClasses}" Spacing="16">
-                        <Button Classes="primary" Content="+ Add class" MinWidth="150" MinHeight="44"
-                                HorizontalAlignment="Right" Command="{Binding AddClassCommand}" IsVisible="{Binding !AddingClass}"/>
                         <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh classes" ToolTip.Tip="Refresh classes" Command="{Binding OpenClassesCommand}" HorizontalAlignment="Right"/>
                         <Border Classes="card" IsVisible="{Binding AddingClass}">
                             <StackPanel Spacing="12">
@@ -349,8 +347,6 @@
                         </ItemsControl></StackPanel></Border>
                     </StackPanel>
                     <StackPanel IsVisible="{Binding OnAssessments}" Spacing="16">
-                        <Button Classes="primary" Content="+ Add assessment" MinWidth="175" MinHeight="44"
-                                HorizontalAlignment="Right" Command="{Binding AddAssessmentCommand}" IsVisible="{Binding HasAssessments}"/>
                         <WrapPanel ItemSpacing="10" LineSpacing="8">
                             <Button Classes="iconOnly" Content="←" AutomationProperties.Name="Back to classes" ToolTip.Tip="Back to classes" Command="{Binding OpenClassesCommand}"/>
                             <TextBox Width="210" AutomationProperties.Name="Search assessment titles" PlaceholderText="Search titles" Text="{Binding AssessmentSearch}"/>
@@ -461,61 +457,90 @@
                             <Expander Classes="assessmentContent" Header="Questions, materials and rubric">
                                 <StackPanel Spacing="10">
                                     <TextBlock Text="Assessment details are unavailable. Reopen the assessment to retry." Classes="muted" IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNull}}"/>
-                                    <StackPanel IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="16">
-                                        <TextBlock Text="Questions" Classes="section"/>
-                                        <ItemsControl ItemsSource="{Binding AssessmentContent.Questions}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Spacing="8"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:AssessmentQuestionDetails">
-                                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                                        <TextBlock Classes="label" Text="{Binding Position, StringFormat='{}{0}.'}"/>
-                                                        <TextBlock Grid.Column="1" Text="{Binding Text}"/>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="Learning materials" Classes="section"/>
-                                        <TextBlock Text="No files attached." Classes="muted" IsVisible="{Binding !AssessmentContent.Materials.Count}"/>
-                                        <ItemsControl ItemsSource="{Binding AssessmentContent.Materials}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Spacing="8"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:LearningMaterialMetadata">
-                                                    <Button Content="{Binding FileName}" ToolTip.Tip="Save reference material"
-                                                            Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenMaterialCommand}"
-                                                            CommandParameter="{Binding}"/>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                        <TextBlock Text="Rubric criteria" Classes="section"/>
-                                        <TextBlock Classes="label" Text="{Binding SavedRubricTotal, StringFormat='Total points  {0:0.##}'}"/>
-                                        <ItemsControl ItemsSource="{Binding AssessmentContent.Criteria}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Spacing="8"/>
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="app:AssessmentCriterionDetails">
-                                                    <Border Classes="card" >
-                                                        <StackPanel Spacing="12">
-                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                                                <TextBlock Text="{Binding Name}" Classes="label"/>
-                                                                <TextBlock Text="{Binding MaxPoints, StringFormat='{}{0} max pts'}" Classes="label" Grid.Column="1"/>
+                                    <StackPanel IsVisible="{Binding AssessmentContent, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="12">
+                                        <Border Classes="assessmentSection">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="Questions" Classes="section"/>
+                                                <ItemsControl ItemsSource="{Binding AssessmentContent.Questions}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="8"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="app:AssessmentQuestionDetails">
+                                                            <Grid ColumnDefinitions="30,*" ColumnSpacing="10">
+                                                                <Border Classes="detailNumber">
+                                                                    <TextBlock Classes="label" Text="{Binding Position}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Text}" TextWrapping="Wrap"/>
                                                             </Grid>
-                                                            <TextBlock Text="{Binding Description}" Classes="muted"/>
-                                                        </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="assessmentSection">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="Learning materials" Classes="section"/>
+                                                <TextBlock Text="No files attached." Classes="muted" IsVisible="{Binding !AssessmentContent.Materials.Count}"/>
+                                                <ItemsControl ItemsSource="{Binding AssessmentContent.Materials}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="8"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="app:LearningMaterialMetadata">
+                                                            <Button Classes="referenceLink" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                                    ToolTip.Tip="Open reference material"
+                                                                    AutomationProperties.Name="{Binding FileName, StringFormat='Open {0}'}"
+                                                                    Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenMaterialCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                                    <PathIcon Width="15" Height="17" VerticalAlignment="Center"
+                                                                              Data="M4,2 H14 L20,8 V22 H4 Z M13,3 V9 H19 M8,13 H16 M8,17 H16"/>
+                                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding FileName}" TextWrapping="Wrap"/>
+                                                                    <TextBlock Grid.Column="2" Classes="label" VerticalAlignment="Center" Text="Open ↗"/>
+                                                                </Grid>
+                                                            </Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Classes="assessmentSection">
+                                            <StackPanel Spacing="10">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                    <TextBlock Text="Rubric criteria" Classes="section" VerticalAlignment="Center"/>
+                                                    <Border Grid.Column="1" Classes="detailPoints">
+                                                        <TextBlock Classes="label" Text="{Binding SavedRubricTotal, StringFormat='{}{0:0.##} total points'}"/>
                                                     </Border>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                                </Grid>
+                                                <ItemsControl ItemsSource="{Binding AssessmentContent.Criteria}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Spacing="8"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="app:AssessmentCriterionDetails">
+                                                            <Border Classes="criterionPreview">
+                                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                                    <StackPanel Spacing="4">
+                                                                        <TextBlock Text="{Binding Name}" Classes="label"/>
+                                                                        <TextBlock Text="{Binding Description}" Classes="muted" TextWrapping="Wrap"/>
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="1" Classes="detailPoints" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding MaxPoints, StringFormat='{}{0:0.##} max pts'}" Classes="label"/>
+                                                                    </Border>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
                                     </StackPanel>
                                 </StackPanel>
                             </Expander>
@@ -627,6 +652,14 @@
                 </StackPanel>
             </ScrollViewer>
             <StackPanel Grid.Row="2" Margin="25,0,25,8" MaxWidth="1180" Spacing="5">
+                <Border IsVisible="{Binding OnClasses}">
+                    <Button Classes="primary addAction" Content="+  Add class" HorizontalAlignment="Right"
+                            IsVisible="{Binding !AddingClass}" IsEnabled="{Binding !Busy}" Command="{Binding AddClassCommand}"/>
+                </Border>
+                <Border IsVisible="{Binding OnAssessments}">
+                    <Button Classes="primary addAction" Content="+  Add assessment" HorizontalAlignment="Right"
+                            IsVisible="{Binding HasAssessments}" IsEnabled="{Binding !Busy}" Command="{Binding AddAssessmentCommand}"/>
+                </Border>
                 <Border Padding="12" CornerRadius="8" Background="{StaticResource ErrorFillBrush}"
                         IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                     <TextBlock Text="{Binding Error}" Classes="error"/>

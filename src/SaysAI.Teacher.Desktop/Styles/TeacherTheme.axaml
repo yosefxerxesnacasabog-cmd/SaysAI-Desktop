@@ -236,4 +236,39 @@
     <Style Selector="Button.classHeader.deep">
         <Setter Property="Background" Value="#145649"/>
     </Style>
+    <Style Selector="Button.addAction">
+        <Setter Property="MinHeight" Value="46"/>
+        <Setter Property="MinWidth" Value="138"/>
+        <Setter Property="CornerRadius" Value="23"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Margin" Value="0,8,0,40"/>
+    </Style>
+    <Style Selector="Border.assessmentSection">
+        <Setter Property="Background" Value="#F5FAF6"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Padding" Value="14"/>
+    </Style>
+    <Style Selector="Border.detailNumber">
+        <Setter Property="MinHeight" Value="30"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+    </Style>
+    <Style Selector="Border.detailPoints">
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Background" Value="{StaticResource MintBrush}"/>
+    </Style>
+    <Style Selector="Border.criterionPreview">
+        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Background" Value="White"/>
+    </Style>
+    <Style Selector="Button.referenceLink">
+        <Setter Property="Padding" Value="10,8"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Foreground" Value="{StaticResource DarkGreenBrush}"/>
+    </Style>
 </Styles>
