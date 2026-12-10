@@ -109,6 +109,8 @@ internal sealed class DevelopmentAssessments(TeacherSession session) : IAssessme
 
     private static StudentAssessmentResult[] SeedStudents(IReadOnlyList<RubricCriterionInput> criteria)
     {
+        string[] names = ["Althea Abad", "Gabriel Aquino", "Sofia Bautista", "Miguel Cruz", "Isabella Dela Cruz", "Rafael Garcia",
+            "Andrea Lopez", "Daniel Mendoza", "Patricia Reyes", "Joshua Santos", "Maria Villanueva"];
         var started = DateTimeOffset.UtcNow.AddMinutes(-10);
         var scores = criteria.Select(item =>
             new RubricResult(item.Name, item.MaxPoints, item.MaxPoints, "Fictional scoring evidence.")).ToArray();
@@ -120,7 +122,7 @@ internal sealed class DevelopmentAssessments(TeacherSession session) : IAssessme
                 3 or 11 => AttemptStatus.Submitted,
                 _ => AttemptStatus.NotAttempted
             };
-            var student = new StudentAssessmentRow(Guid.NewGuid(), $"Sample Student {number:00}", status, false);
+            var student = new StudentAssessmentRow(Guid.NewGuid(), names[number - 1], status, false);
             return status switch
             {
                 AttemptStatus.Submitted => new StudentAssessmentResult(student, Guid.NewGuid(), started, started.AddMinutes(5),

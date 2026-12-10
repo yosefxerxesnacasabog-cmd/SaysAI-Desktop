@@ -24,6 +24,7 @@ public sealed record AssessmentRosterPage(
     IReadOnlyList<StudentAssessmentRow> Students)
 {
     public const int PageSize = 10;
+    public int FilteredTotalStudents { get; init; } = TotalStudents;
 }
 
 public sealed record RubricResult(string Criterion, decimal MaxPoints, decimal SuggestedPoints, string? Evidence)

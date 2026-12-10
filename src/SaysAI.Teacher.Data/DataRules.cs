@@ -1,11 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using System.Text;
 using SaysAI.Teacher.Application;
 
 namespace SaysAI.Teacher.Data;
 
 internal static class DataRules
 {
+    public static string? LiteralContainsPattern(string? search)
+    {
+        if (string.IsNullOrWhiteSpace(search)) return null;
+        if (search.Contains('\0')) throw new TeacherRequestException("Search must not contain NUL characters.", "Search");
+        try { _ = new UTF8Encoding(false, true).GetByteCount(search); }
+        catch (EncoderFallbackException) { throw new TeacherRequestException("Search must contain valid Unicode.", "Search"); }
+        return "%" + search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    }
+
     public static string RequiredText(string value, int limit, string field)
     {
         string? trimmed = value?.Trim();
