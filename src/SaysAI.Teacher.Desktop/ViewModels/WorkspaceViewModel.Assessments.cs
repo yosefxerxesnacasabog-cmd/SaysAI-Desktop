@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,15 +17,16 @@ public partial class WorkspaceViewModel
     private readonly IAssessmentDeletion deletion;
     private readonly IAssessmentDetails? assessmentDetails;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
-    private ClassSectionDetails? activeClass;
-    [ObservableProperty] private IReadOnlyList<AssessmentSummary> assessmentList = [];
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDashboardAssessments))]
-    private bool assessmentsLoaded;
+    [ObservableProperty] private ClassSectionDetails? activeClass;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private IReadOnlyList<AssessmentSummary> assessmentList = [];
+    [ObservableProperty] private bool assessmentsLoaded;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private string assessmentSearch = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private int assessmentSortIndex;
+    [ObservableProperty] private IReadOnlyList<StudentAssessmentRow> classStudents = [];
+    [ObservableProperty] private string? classStudentsMessage;
     [ObservableProperty] private AssessmentSummary? activeAssessment;
-    [ObservableProperty] private AssessmentDetails? assessmentContent;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SavedRubricTotal)), NotifyPropertyChangedFor(nameof(ScorePercentage))]
+    private AssessmentDetails? assessmentContent;
     [ObservableProperty] private string assessmentTitle = "";
     [ObservableProperty] private string assessmentDescription = "";
     [ObservableProperty] private DateTimeOffset? deadlineDate;
@@ -39,33 +41,77 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private IReadOnlyList<ReusableRubricSummary> assessmentRubrics = [];
     [ObservableProperty] private ReusableRubricSummary? rubricToPreview;
     [ObservableProperty] private ReusableRubricDetails? selectedRubric;
+    [ObservableProperty] private string? rubricSelectionError;
+    [ObservableProperty] private bool loadingSelectedRubric;
+    private int rubricSelectionVersion;
 
     public ObservableCollection<LearningMaterialInput> Materials { get; } = [];
     public string AttachmentLimitHint => LearningMaterialFiles.LimitHint;
     public ObservableCollection<QuestionDraft> Questions { get; } = [new()];
     public bool HasAssessments => assessments is not null;
-    public bool UsingCustomCriteria => SelectedRubric is null;
+    public bool UsingCustomCriteria => RubricToPreview is null;
+    public IReadOnlyList<string> AssessmentSortOptions { get; } = ["Title A–Z", "Title Z–A", "Earliest deadline", "Latest deadline"];
+    public IReadOnlyList<AssessmentSummary> VisibleAssessments
+    {
+        get
+        {
+            string search = AssessmentSearch?.Trim() ?? "";
+            var matches = AssessmentList.Where(item => item.Title.Contains(search, StringComparison.CurrentCultureIgnoreCase));
+            return (AssessmentSortIndex switch
+            {
+                1 => matches.OrderByDescending(item => item.Title, StringComparer.CurrentCultureIgnoreCase),
+                2 => matches.OrderBy(item => item.Deadline),
+                3 => matches.OrderByDescending(item => item.Deadline),
+                _ => matches.OrderBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase)
+            }).ThenBy(item => item.Id).ToArray();
+        }
+    }
+    public decimal SavedRubricTotal => AssessmentContent?.Criteria.Sum(criterion => criterion.MaxPoints) ?? 0;
     public string? DeadlineDisplay => ActiveAssessment is { } item ? FormatManila(item.Deadline) : null;
 
-    partial void OnSelectedRubricChanged(ReusableRubricDetails? value) => OnPropertyChanged(nameof(UsingCustomCriteria));
+    public decimal SelectedRubricTotal => SelectedRubric?.Criteria.Sum(criterion => criterion.MaxPoints) ?? 0;
+    partial void OnSelectedRubricChanged(ReusableRubricDetails? value) => OnPropertyChanged(nameof(SelectedRubricTotal));
     partial void OnActiveAssessmentChanged(AssessmentSummary? value) => OnPropertyChanged(nameof(DeadlineDisplay));
     partial void OnAssessmentTitleChanged(string value) => AssessmentTitleError = null;
     partial void OnAssessmentDescriptionChanged(string value) => AssessmentDescriptionError = null;
     partial void OnDeadlineDateChanged(DateTimeOffset? value) => DeadlineError = null;
     partial void OnDeadlineTimeChanged(TimeSpan? value) => DeadlineError = null;
 
-    internal static string FormatManila(DateTimeOffset value) => TimeZoneInfo.ConvertTime(value, Manila).ToString("f") + " (Manila)";
+    internal static string FormatManila(DateTimeOffset value) =>
+        TimeZoneInfo.ConvertTime(value, Manila).ToString("MMMM d, yyyy 'at' h:mm tt", CultureInfo.GetCultureInfo("en-PH")) + " (Manila time)";
 
     [RelayCommand]
     private Task OpenClassAsync(ClassSectionDetails? section) => RunAsync(async () =>
     {
         if (section is null) return;
         ActiveClass = section;
+        AssessmentSearch = "";
+        AssessmentSortIndex = 0;
         await LoadAssessmentsAsync();
     });
 
     [RelayCommand]
     private Task OpenAssessmentsAsync() => RunAsync(LoadAssessmentsAsync);
+
+    [RelayCommand]
+    private Task OpenClassStudentsAsync() => RunAsync(async () =>
+    {
+        if (ActiveClass is not { } section) return;
+        Navigate(Screen.Students, "Students", section.SectionName);
+        ClassStudents = [];
+        ClassStudentsMessage = null;
+        if (results is null || AssessmentList.FirstOrDefault() is not { } assessment)
+        {
+            ClassStudentsMessage = "The class enrollment list needs a posted assessment until the class enrollment service is available.";
+            return;
+        }
+
+        // The existing assessment roster contains every enrollment in its owning class.
+        var (_, students) = await ReadAllRosterRowsAsync(assessment.Id);
+        ClassStudents = students.OrderBy(student => student.StudentName, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        if (ClassStudents.Count == 0)
+            ClassStudentsMessage = "No students are enrolled in this class.";
+    });
 
     private async Task LoadAssessmentsAsync()
     {
@@ -102,18 +148,42 @@ public partial class WorkspaceViewModel
 
     private async Task LoadRubricChoicesAsync()
     {
+        var currentId = RubricToPreview?.Id;
         AssessmentRubrics = await rubrics.ListAsync();
-        RubricToPreview = AssessmentRubrics.FirstOrDefault(item => item.Id == SelectedRubric?.Id);
+        RubricToPreview = AssessmentRubrics.FirstOrDefault(item => item.Id == currentId);
     }
 
-    [RelayCommand]
-    private Task PreviewRubricAsync() => RunAsync(async () =>
+    partial void OnRubricToPreviewChanged(ReusableRubricSummary? value)
     {
-        if (RubricToPreview is not { } choice)
-            throw new TeacherRequestException("Choose a rubric to preview.");
+        OnPropertyChanged(nameof(UsingCustomCriteria));
+        SelectedRubric = null;
+        RubricSelectionError = null;
+        int version = ++rubricSelectionVersion;
+        LoadingSelectedRubric = value is not null;
+        if (value is not null)
+            _ = LoadSelectedRubricAsync(value.Id, version);
+    }
 
-        SelectedRubric = await rubrics.GetAsync(choice.Id);
-    });
+    private async Task LoadSelectedRubricAsync(Guid rubricId, int version)
+    {
+        try
+        {
+            var rubric = await rubrics.GetAsync(rubricId);
+            if (version == rubricSelectionVersion)
+                SelectedRubric = rubric;
+        }
+        catch (Exception exception)
+        {
+            if (version == rubricSelectionVersion)
+                RubricSelectionError = exception is TeacherRequestException
+                    ? exception.Message : "Could not load this rubric. Switch to custom criteria or select the rubric again.";
+        }
+        finally
+        {
+            if (version == rubricSelectionVersion)
+                LoadingSelectedRubric = false;
+        }
+    }
 
     [RelayCommand]
     private void UseCustomCriteria()
@@ -152,7 +222,7 @@ public partial class WorkspaceViewModel
         if (assessments is null || ActiveClass is null)
             throw new TeacherRequestException("Assessment creation is waiting for the assessment service.");
         if (RubricToPreview is { } choice && choice.Id != SelectedRubric?.Id)
-            throw new TeacherRequestException("Preview the newly selected rubric or switch to custom criteria before saving.");
+            throw new TeacherRequestException("Wait for the selected rubric to load or switch to custom criteria.");
 
         AssessmentTitleError = string.IsNullOrWhiteSpace(AssessmentTitle) ? "Title is required." : null;
         ValidateDescriptionAndDeadline();
@@ -173,6 +243,7 @@ public partial class WorkspaceViewModel
         if (SelectedRubric is { } savedRubric && assessments is not DevelopmentAssessments)
             request = request with { Criteria = [], ReusableRubricId = savedRubric.Id };
         var saved = await assessments.CreateAsync(ActiveClass.Id, request);
+        AssessmentList = [.. AssessmentList, saved];
         Materials.Clear();
         await ShowAssessmentAsync(saved);
         Notice = "Assessment saved.";
@@ -192,6 +263,7 @@ public partial class WorkspaceViewModel
         ClearAssessmentSelection();
         ActiveAssessment = item;
         Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
+        ResetRosterControls();
         if (assessments is DevelopmentAssessments demo)
         {
             var input = demo.GetContent(item.Id);
@@ -199,8 +271,8 @@ public partial class WorkspaceViewModel
                 input.Criteria.Select((row, index) => new AssessmentCriterionDetails(Guid.Empty, index + 1,
                     row.Name, row.Description, row.MaxPoints)).ToArray(),
                 input.Questions.Select((row, index) => new AssessmentQuestionDetails(Guid.Empty, index + 1, row.Text)).ToArray(),
-                input.Materials.Select(row => new LearningMaterialMetadata(Guid.Empty, row.FileName,
-                    row.ContentType, row.Content.Length)).ToArray());
+                input.Materials.Select((row, index) => new LearningMaterialMetadata(new Guid(index + 1, 0, 0, new byte[8]),
+                    row.FileName, row.ContentType, row.Content.Length)).ToArray());
         }
         else if (assessmentDetails is not null)
         {
@@ -208,6 +280,18 @@ public partial class WorkspaceViewModel
             ActiveAssessment = AssessmentContent.Assessment;
         }
     }
+
+    [RelayCommand]
+    private Task OpenMaterialAsync(LearningMaterialMetadata? material) => RunAsync(async () =>
+    {
+        if (material is null || ActiveAssessment is not { } item) return;
+        if (assessments is not DevelopmentAssessments demo || saveMaterial is null || AssessmentContent is not { } details)
+            throw new TeacherRequestException("Downloading saved reference files is awaiting the attachment content service.");
+
+        var index = Array.IndexOf(details.Materials.ToArray(), material);
+        if (index >= 0)
+            await saveMaterial(demo.GetContent(item.Id).Materials[index]);
+    });
 
     [RelayCommand]
     private void EditAssessment()
@@ -231,7 +315,9 @@ public partial class WorkspaceViewModel
         ValidateDescriptionAndDeadline();
         if (AssessmentDescriptionError is not null || DeadlineError is not null)
             return;
-        ActiveAssessment = await assessments.EditAsync(item.Id, new EditAssessment(AssessmentDescription.Trim(), ReadDeadline()));
+        var saved = await assessments.EditAsync(item.Id, new EditAssessment(AssessmentDescription.Trim(), ReadDeadline()));
+        ActiveAssessment = saved;
+        AssessmentList = AssessmentList.Select(assessment => assessment.Id == item.Id ? saved : assessment).ToArray();
         EditingAssessment = false;
         Notice = "Description and deadline saved.";
     });
@@ -303,6 +389,8 @@ public partial class WorkspaceViewModel
         DeletePreview = null;
         DeletePrompt = null;
         Roster = null;
+        allRosterStudents = null;
+        allRosterCounts = null;
         Result = null;
     }
 

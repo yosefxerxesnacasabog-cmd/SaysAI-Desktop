@@ -8,7 +8,7 @@ First create the class and assessment through the teacher workflow (B03/B04), wi
 dotnet run --project fixtures/evidence/SaysAI.EvidenceFixtures.csproj -- <class-uuid> <assessment-uuid> <understanding-criterion-uuid> <clarity-criterion-uuid> <output-directory>
 ```
 
-Use a scratch output directory; the command writes/overwrites seventeen named JSON files there. Binding rejects empty/duplicate UUIDs but cannot verify they exist: B05 checks them. Only properly bound valid fixtures become import candidates; parser success is not authorization or proof of database validity. No generated files need to be committed. Student identities `fictional-student-01` through `11` remain globally stable. Sessions now use `fictional-session-<assessment UUID in N format>-05` through `11`: the same assessment reproduces the same IDs, while different assessments cannot collide. This corrects the B02 global-session collision without changing the fictional roster. Use isolated test environments and do not repurpose these identities as real students.
+Use a scratch output directory and a fresh test database for the revised Filipino roster. The command writes or replaces seventeen named JSON files in the output directory. Binding rejects empty or duplicate UUIDs. The import service verifies the bound IDs against PostgreSQL. Student identities `fictional-student-ph-01` through `fictional-student-ph-11` use their own prefix so prior fixture identities retain their names. Session IDs include the assessment UUID. Generated JSON stays out of Git.
 
 | Files generated | Intended use |
 | --- | --- |

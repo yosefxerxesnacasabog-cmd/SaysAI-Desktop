@@ -1,10 +1,13 @@
 using Avalonia.Data.Converters;
+using Avalonia.Layout;
 using SaysAI.Teacher.Application;
 
 namespace SaysAI.Teacher.Desktop.ViewModels;
 
 public static class PresentationConverters
 {
+    public static IValueConverter ManilaDate { get; } =
+        new FuncValueConverter<System.DateTimeOffset, string>(WorkspaceViewModel.FormatManila);
     public static IValueConverter Initials { get; } =
         new FuncValueConverter<string, string>(name => WorkspaceViewModel.Initials(name ?? ""));
 
@@ -14,8 +17,12 @@ public static class PresentationConverters
     public static IValueConverter IsPrompt { get; } =
         new FuncValueConverter<TranscriptSpeaker, bool>(speaker => speaker == TranscriptSpeaker.Prompt);
 
-    public static IValueConverter SpeakerLabel { get; } =
-        new FuncValueConverter<TranscriptSpeaker, string>(speaker => speaker == TranscriptSpeaker.Prompt ? "AI" : "ST");
+    public static IValueConverter ConversationAlignment { get; } =
+        new FuncValueConverter<TranscriptSpeaker, HorizontalAlignment>(speaker =>
+            speaker == TranscriptSpeaker.Prompt ? HorizontalAlignment.Left : HorizontalAlignment.Right);
+
+    public static IValueConverter IsStudent { get; } =
+        new FuncValueConverter<TranscriptSpeaker, bool>(speaker => speaker == TranscriptSpeaker.Student);
 
     public static IValueConverter HasItems { get; } =
         new FuncValueConverter<int, bool>(count => count > 0);

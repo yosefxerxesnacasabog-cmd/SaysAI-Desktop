@@ -36,8 +36,8 @@
                     <StackPanel Spacing="5">
                         <TextBlock Classes="label" Text="Deadline in Manila"/>
                         <WrapPanel ItemSpacing="9" LineSpacing="7">
-                            <DatePicker AutomationProperties.Name="Deadline date" SelectedDate="{Binding DeadlineDate}"/>
-                            <TimePicker AutomationProperties.Name="Deadline time" SelectedTime="{Binding DeadlineTime}" ClockIdentifier="24HourClock"/>
+                            <DatePicker AutomationProperties.Name="Deadline date" MonthFormat="MMMM" SelectedDate="{Binding DeadlineDate}"/>
+                            <TimePicker AutomationProperties.Name="Deadline time" SelectedTime="{Binding DeadlineTime}" ClockIdentifier="12HourClock"/>
                         </WrapPanel>
                         <TextBlock Classes="error" Text="{Binding DeadlineError}"
                                    IsVisible="{Binding DeadlineError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -77,14 +77,18 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <WrapPanel ItemSpacing="8" LineSpacing="8">
-                        <Button Content="Preview and use rubric" Command="{Binding PreviewRubricCommand}"/>
                         <Button Content="Use custom criteria" Command="{Binding UseCustomCriteriaCommand}"/>
-                        <Button Content="Reload saved rubrics" Command="{Binding ReloadRubricChoicesCommand}"/>
+                        <Button Classes="iconOnly" Content="⟳" AutomationProperties.Name="Refresh saved rubrics" ToolTip.Tip="Refresh saved rubrics" Command="{Binding ReloadRubricChoicesCommand}"/>
                     </WrapPanel>
                     <ContentControl IsVisible="{Binding UsingCustomCriteria}" Content="{Binding CriteriaEditor}"
                                     ContentTemplate="{DynamicResource CriteriaFields}"/>
                     <StackPanel IsVisible="{Binding !UsingCustomCriteria}" Spacing="8">
+                        <TextBlock Classes="muted" Text="Loading rubric…" IsVisible="{Binding LoadingSelectedRubric}"/>
+                        <TextBlock Classes="error" Text="{Binding RubricSelectionError}"
+                                   IsVisible="{Binding RubricSelectionError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         <TextBlock Classes="label" Text="{Binding SelectedRubric.Title}"/>
+                        <TextBlock Classes="label" Text="{Binding SelectedRubricTotal, StringFormat='Total points  {0:0.##}'}"
+                                   IsVisible="{Binding SelectedRubric, Converter={x:Static ObjectConverters.IsNotNull}}"/>
                         <ItemsControl ItemsSource="{Binding SelectedRubric.Criteria}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="app:RubricCriterionInput">

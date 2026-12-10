@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
-using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using SaysAI.Teacher.Application;
@@ -14,6 +14,15 @@ namespace SaysAI.Teacher.Desktop.Views;
 
 public partial class MainWindow : Window
 {
+    public static readonly StyledProperty<int> ClassCardColumnsProperty =
+        AvaloniaProperty.Register<MainWindow, int>(nameof(ClassCardColumns), 3);
+
+    public int ClassCardColumns
+    {
+        get => GetValue(ClassCardColumnsProperty);
+        set => SetValue(ClassCardColumnsProperty, value);
+    }
+
     public MainWindow()
     {
         InitializeComponent();
@@ -28,24 +37,26 @@ public partial class MainWindow : Window
         };
     }
 
-    private async void PickClass(object? sender, RoutedEventArgs args)
+    private void ResizeClassGrid(object? sender, SizeChangedEventArgs args) =>
+        ClassCardColumns = Math.Clamp((int)((args.NewSize.Width - 50) / 245), 1, 3);
+
+    internal async Task SaveMaterialAsync(LearningMaterialInput material)
     {
-        if (DataContext is WorkspaceViewModel { Busy: false } workspace &&
-            sender is Button { DataContext: ClassSectionDetails section })
+        using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            ClassMenu.Flyout?.Hide();
-            await workspace.OpenClassCommand.ExecuteAsync(section);
+            Title = "Save reference material",
+            SuggestedFileName = material.FileName
+        });
+        if (file is null) return;
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            await stream.WriteAsync(material.Content);
         }
-    }
-
-    private async void OpenParticipation(object? sender, RoutedEventArgs args)
-    {
-        if (DataContext is not WorkspaceViewModel { Busy: false, ActiveAssessment: not null } workspace)
-            return;
-        if (!workspace.OnAssessment)
-            await workspace.BackToAssessmentCommand.ExecuteAsync(null);
-
-        Dispatcher.UIThread.Post(() => ParticipationHeading.BringIntoView(), DispatcherPriority.Loaded);
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new TeacherRequestException("Could not save the reference material. Choose another location.");
+        }
     }
 
     internal async Task CopyTextAsync(string text)

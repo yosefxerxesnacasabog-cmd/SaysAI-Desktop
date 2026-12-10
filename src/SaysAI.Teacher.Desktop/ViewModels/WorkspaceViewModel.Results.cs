@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -40,7 +41,7 @@ public partial class WorkspaceViewModel
         Notice = outcome.Status == EvidenceImportStatus.Unchanged
             ? "Evidence is already up to date."
             : $"Evidence imported. Sessions added: {outcome.CreatedSessions}. Updated: {outcome.UpdatedSessions}.";
-        await ReadRosterAsync(1);
+        await ReadRosterAsync(1, refresh: true);
     });
 
     private void ShowEvidenceErrors(System.Collections.Generic.IReadOnlyList<EvidenceValidationError> errors)
@@ -53,9 +54,17 @@ public partial class WorkspaceViewModel
 
     [ObservableProperty] private AssessmentRosterPage? roster;
     [ObservableProperty] private StudentAssessmentResult? result;
-    [ObservableProperty] private string finalPoints = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ScorePercentage))] private string finalPoints = "";
     [ObservableProperty] private string feedback = "";
     [ObservableProperty] private int resultTabIndex;
+    [ObservableProperty] private string rosterSearch = "";
+    [ObservableProperty] private int rosterStatusIndex;
+    [ObservableProperty] private int rosterSortIndex;
+    private IReadOnlyList<StudentAssessmentRow>? allRosterStudents;
+    private AttemptCounts? allRosterCounts;
+
+    public IReadOnlyList<string> RosterStatusOptions { get; } = ["All statuses", "Not Attempted", "In Progress", "Submitted"];
+    public IReadOnlyList<string> RosterSortOptions { get; } = ["Name A–Z", "Name Z–A", "Status"];
 
     public bool HasResults => results is not null;
     public bool HasPreviousPage => Roster?.Page > 1;
@@ -87,6 +96,11 @@ public partial class WorkspaceViewModel
     public string? StartedDisplay => Result?.StartedAt is { } started ? FormatManila(started) : null;
     public string? SubmittedDisplay => Result?.SubmittedAt is { } submitted ? FormatManila(submitted) : null;
     public string? ReviewedDisplay => Result?.Decision is { } decision ? FormatManila(decision.ReviewedAt) : null;
+    public string ScorePercentage => SavedRubricTotal > 0 &&
+        decimal.TryParse(FinalPoints, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal score) &&
+        AssessmentLimits.IsStoredPoints(score) && score <= SavedRubricTotal
+            ? (score / SavedRubricTotal).ToString("0.##%", CultureInfo.CurrentCulture)
+            : "Unavailable";
 
     public static string StatusLabel(AttemptStatus status) => status switch
     {
@@ -119,7 +133,7 @@ public partial class WorkspaceViewModel
     }
 
     [RelayCommand]
-    private Task LoadRosterAsync() => RunAsync(() => ReadRosterAsync(Roster?.Page ?? 1));
+    private Task LoadRosterAsync() => RunAsync(() => ReadRosterAsync(Roster?.Page ?? 1, refresh: true));
 
     [RelayCommand]
     private Task PreviousPageAsync() => RunAsync(() =>
@@ -129,10 +143,53 @@ public partial class WorkspaceViewModel
     private Task NextPageAsync() => RunAsync(() =>
         HasNextPage ? ReadRosterAsync(Roster!.Page + 1) : Task.CompletedTask);
 
-    private async Task ReadRosterAsync(int page)
+    private async Task ReadRosterAsync(int page, bool refresh = false)
     {
-        if (results is not null && ActiveAssessment is { } item)
-            Roster = await results.GetRosterAsync(item.Id, page);
+        if (results is null || ActiveAssessment is not { } item) return;
+        if (refresh || allRosterStudents is null)
+            (allRosterCounts, allRosterStudents) = await ReadAllRosterRowsAsync(item.Id);
+        ApplyRosterControls(page);
+    }
+
+    private async Task<(AttemptCounts, IReadOnlyList<StudentAssessmentRow>)> ReadAllRosterRowsAsync(Guid assessmentId)
+    {
+        var first = await results!.GetRosterAsync(assessmentId, 1);
+        var rows = new List<StudentAssessmentRow>(first.Students);
+        for (int page = 2; (long)(page - 1) * AssessmentRosterPage.PageSize < first.TotalStudents; page++)
+        {
+            var next = await results.GetRosterAsync(assessmentId, page);
+            rows.AddRange(next.Students);
+        }
+        return (first.Counts, rows);
+    }
+
+    partial void OnRosterSearchChanged(string value) => ApplyRosterControls(1);
+    partial void OnRosterStatusIndexChanged(int value) => ApplyRosterControls(1);
+    partial void OnRosterSortIndexChanged(int value) => ApplyRosterControls(1);
+
+    private void ResetRosterControls()
+    {
+        RosterSearch = "";
+        RosterStatusIndex = RosterSortIndex = 0;
+    }
+
+    private void ApplyRosterControls(int page)
+    {
+        if (allRosterCounts is not { } counts || allRosterStudents is not { } source) return;
+        string search = RosterSearch?.Trim() ?? "";
+        var matches = source.Where(row =>
+            row.StudentName.Contains(search, StringComparison.CurrentCultureIgnoreCase) &&
+            (RosterStatusIndex <= 0 || (int)row.Status == RosterStatusIndex - 1));
+        var sorted = RosterSortIndex switch
+        {
+            1 => matches.OrderByDescending(row => row.StudentName, StringComparer.CurrentCultureIgnoreCase),
+            2 => matches.OrderBy(row => row.Status).ThenBy(row => row.StudentName, StringComparer.CurrentCultureIgnoreCase),
+            _ => matches.OrderBy(row => row.StudentName, StringComparer.CurrentCultureIgnoreCase)
+        };
+        var students = sorted.ThenBy(row => row.StudentId).ToArray();
+        page = Math.Clamp(page, 1, Math.Max(1, (int)Math.Ceiling((double)students.Length / AssessmentRosterPage.PageSize)));
+        Roster = new AssessmentRosterPage(counts, page, students.Length,
+            students.Skip((page - 1) * AssessmentRosterPage.PageSize).Take(AssessmentRosterPage.PageSize).ToArray());
     }
 
     [RelayCommand]
@@ -141,7 +198,7 @@ public partial class WorkspaceViewModel
         if (results is null || ActiveAssessment is not { } item || row is null) return;
         Result = await results.GetAsync(item.Id, row.StudentId);
         ResultTabIndex = 0;
-        FinalPoints = Result.Decision?.FinalPoints.ToString(CultureInfo.CurrentCulture) ?? "";
+        FinalPoints = (Result.Decision?.FinalPoints ?? Result.AiSuggestedPoints)?.ToString("G29", CultureInfo.CurrentCulture) ?? "";
         Feedback = Result.Decision?.Feedback ?? "";
         Navigate(Screen.Result, "Assessment Result", item.Title);
     });
@@ -153,7 +210,7 @@ public partial class WorkspaceViewModel
         Result = null;
         FinalPoints = Feedback = "";
         Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
-        await ReadRosterAsync(Roster?.Page ?? 1);
+        await ReadRosterAsync(Roster?.Page ?? 1, refresh: true);
     });
 
     [RelayCommand]

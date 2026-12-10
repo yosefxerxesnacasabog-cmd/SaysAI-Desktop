@@ -53,7 +53,7 @@ public partial class App : Avalonia.Application
                 window.CopyTextAsync, window.PickMaterialsAsync, preview is null ? null : preview.EnterAsync,
                 development is null ? services.GetService<IAssessmentDetails>() : null,
                 development is null ? services.GetService<IAssessmentEvidenceImport>() : null,
-                window.PickEvidenceAsync);
+                window.PickEvidenceAsync, window.SaveMaterialAsync);
             window.DataContext = workspace;
             if (preview is not null)
                 window.Opened += async (_, _) => await workspace.OpenPreviewCommand.ExecuteAsync(null);
