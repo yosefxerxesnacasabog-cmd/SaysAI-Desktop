@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "SaysAI Teacher": {
+      "commandName": "Project"
+    },
+    "UI Preview": {
+      "commandName": "Project",
+      "commandLineArgs": "--preview"
+    }
+  }
+}

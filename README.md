@@ -2,7 +2,7 @@
 
 C# and .NET 10 with Avalonia, CommunityToolkit.Mvvm, EF Core, and PostgreSQL. Open `SaysAI.Teacher.slnx` in a .NET 10-compatible IDE.
 
-## Run the starter
+## Run the desktop
 
 Install the .NET 10 SDK and have PostgreSQL running. Create an empty development database for SaysAI and a PostgreSQL login that can create and update tables in it. Set the connection string in the terminal or in your IDE's run environment.
 
@@ -14,7 +14,21 @@ dotnet ef database update --project src/SaysAI.Teacher.Data --startup-project sr
 dotnet run --project src/SaysAI.Teacher.Desktop
 ```
 
-Use the real credentials only in your local environment. The desktop currently opens the starter window. The teacher flows are ready for the Avalonia screen bindings.
+Use the real credentials only in your local environment. The app starts at teacher sign-in. See the [frontend handoff](docs/teacher-frontend-handoff.md) for connected screens, the development fixture, and verification steps.
+
+### Run with F5 in Visual Studio
+
+Set `SaysAI.Teacher.Desktop` as the startup project. To make the database setting available to F5, add `SAYSAI_POSTGRES` as a Windows **user** environment variable and restart Visual Studio. A variable set with `$env:SAYSAI_POSTGRES` in a separate PowerShell session is available only to that session and the processes it starts. Run the migrations from a terminal that has the same setting.
+
+### Preview screens without signing in
+
+Select the **UI Preview** launch profile next to the Run button in Visual Studio and press F5, or run this from the repository folder.
+
+```powershell
+dotnet run --project src/SaysAI.Teacher.Desktop -- --preview
+```
+
+The app opens directly to a fictional dashboard. Open **Grade 10 - Science** and **Photosynthesis** to see the roster and student results. **Rubrics** opens a seeded library. To view the sign-in and registration forms, choose **Preview sign-in screen**, then **Create account**. Use **Open preview dashboard** to return. Preview mode uses in-memory data and needs no database connection.
 
 ## Team handoff
 
