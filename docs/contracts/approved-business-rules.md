@@ -1,0 +1,13 @@
+# Approved foundation rules (M1, B01–B02)
+
+Instructor scope approval and team lead coordination were confirmed by the project owner. Deadline: December 11, 2026. Teacher-only workflows: create class assessment, import external evidence and record an independent teacher decision, reuse saved rubrics. Selected advanced capability: transactional assessment deletion with guarded confirmation and rollback. No student registration/screens, recording, transcription, adaptive questions, live AI/upstream integration, offline sync, playback or behavioral flags are introduced.
+
+Rubric points are positive flexible decimals, up to two meaningful decimal places, fitting existing PostgreSQL `numeric(10,2)` (maximum 99,999,999.99). Individual evidence/final totals are nonnegative, with the same precision and bound. Sum of rubric maxima and any stored aggregate must also fit its mapped column; do not rely on database rounding or let decimal accumulation overflow. Existing reusable-rubric persistence checks individual maxima but does not yet enforce the aggregate limit: B03 must validate a selected/copied rubric's total, and a separately reviewed rubric-library follow-up should close its creation-time gap. The completed library is unchanged in this stage.
+
+Display earned / total points and derive percentage as earned / total × 100, using an explicit UI rounding policy. Never persist a redundant percentage. Positive validated rubric totals avoid a zero denominator; incomplete/invalid totals should display unavailable rather than an invented percentage.
+
+Learning materials are PDF, DOCX, PPTX and TXT. `AssessmentLimits` defines 10 MB individual as **10,485,760 bytes** and 50 MB aggregate as **52,428,800 bytes**, using binary megabytes (MiB) as the proposed technical convention. Values equal to a limit are allowed. B03 services must validate actual `Content.Length` and aggregate actual lengths, filenames/content types and format consistency, rather than client-reported sizes alone. The extension helper is an allowlist, not a content-security or format validator. B01 adds constants/contracts, not upload persistence.
+
+Invalid evidence rejects the whole package atomically; semantic exact repeats do nothing; conservative forward InProgress updates are permitted; conflicting Submitted evidence is rejected. Teacher ownership and decisions cannot be controlled by imports. See [evidence v1](evidence-package-v1.md) for precise comparisons, timestamp rules and open team decisions.
+
+No schema migration or service implementation is required for B01–B02. AC-02 through AC-08 remain integration/acceptance work; supporting contracts and fixtures do not prove those acceptance criteria.
