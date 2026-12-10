@@ -168,8 +168,74 @@ The project owner supplied these actual subsequent results from the configured P
 
 ## Schema, handoff and release gate
 
+The historical closure below describes B01–B09 and its security maintenance checkpoint. The subsequent integrated-main data revision has its own verification record at the end of this document.
+
 All fourteen application tables, two existing migrations, foreign keys, numeric columns, cascade relationships and unique constraints remain unchanged. No migration was created, no database was reset, and no credential/permission change occurred. No student-facing/authentication, audio, transcription, AI integration, offline sync, audit-history or release-publication feature was added.
 
 Use [assessment-results-handoff.md](assessment-results-handoff.md) for registrations, exact signatures, DTO examples, bounds, feedback/review policy, errors, refresh behavior, fixture IDs and shared-lock requirements. Keep AI suggestions separate from teacher decisions, derive Reviewed without changing Submitted, and display UTC instants in Asia/Manila.
 
 Independent B01–B09 functional backend verification and targeted dependency remediation are complete: **233/233 passed, including 65/65 PostgreSQL integration tests and 168/168 non-database tests, with zero failures or skips**. The Identity dependency fix, vulnerability audit and targeted maintenance checkpoint are PASS; the independent post-patch regression gate is CLOSED. Remaining gates are manual desktop acceptance, team integration (including frontend calls and bounded file reading), review revision policy acknowledgment and B10 published application verification. AC-01–AC-08 still require separate desktop workflow acceptance. B10 verifies the Windows published artifact, runtime/database configuration, clean-machine launch and release evidence. No publication, commit, push or merge is performed by this documentation update.
+
+## Integrated-main Backend and Data Revision — December 10, 2026
+
+**Implementation complete; independent backend automated verification: PASS.** Desktop acceptance and team integration remain pending. This revision starts from integrated main `f393006d16b49ab3abf6f69a86200fccde6756c0` (PR #3) on the already-existing `feature/teacher-desktop-data` branch. Initial working tree was clean. After fetching origin, HEAD and origin/main were identical (0 commits ahead/behind); backend/security commit `e1c37458e4001e7f6b8fd8d91ed921eff19b1566` was confirmed an ancestor. No branch was overwritten or merge performed.
+
+| Check | Initial integrated-main baseline (Codex) | Earlier revision run (Codex) |
+| --- | --- | --- |
+| Restore | PASS | PASS |
+| Debug build | PASS; 0 warnings, 0 errors | PASS; 0 warnings, 0 errors |
+| Total tests | 233 | 259 |
+| Passed / failed / skipped | 168 / 0 / 65 | 184 / 0 / 75 |
+| PostgreSQL tests executed | 0 | 0 |
+| New cases | — | 26: 16 non-database passed, 10 PostgreSQL skipped |
+| Dependency vulnerability audit | Secure Identity 10.0.16 retained | PASS; no vulnerable packages in all four projects, including transitive dependencies |
+| Diff whitespace check | PASS | PASS |
+
+Both SAYSAI_POSTGRES and SAYSAI_TEST_POSTGRES were unavailable to the earlier Codex process. No credentials were invented, no database was substituted, and no PostgreSQL test was executed. The 65 existing PostgreSQL tests plus 10 new cases were pending after that run; the subsequent independent execution below passed all 75. The earlier independent **233/233** result remains historical evidence for the earlier backend/security baseline; it does not verify these new SQL queries or persistence assertions. All 168 existing non-database cases remain passing alongside the 16 new cases.
+
+### Subsequent independent revision verification — December 10, 2026
+
+The project owner supplied the following actual independent results for `feature/teacher-desktop-data`, starting from integrated main `f393006d16b49ab3abf6f69a86200fccde6756c0`. This execution is distinct from the earlier Codex run above with 75 skipped PostgreSQL cases. Tests were not rerun for this documentation-only closure.
+
+| Check / measurement | Independent revision result |
+| --- | --- |
+| Database safety configuration | PASS |
+| Dependency restoration | PASS |
+| Debug solution compilation | PASS |
+| Automated tests | 259 total, 259 passed, 0 failed, 0 skipped |
+| PostgreSQL integration tests | 75/75 passed |
+| Non-database tests | 184/184 passed |
+| Previous baseline / added revision cases | 233 / 26 |
+| Test execution duration | 17.3 seconds |
+| Test command completion duration | 17.7 seconds |
+| Dependency vulnerability audit | PASS — all four solution projects report no vulnerable packages, including transitive dependencies |
+| Git diff validation | PASS |
+
+The uploaded eighteen-file source archive was independently inspected, including the new contracts, enrollment queries, assessment and roster queries, material retrieval, grade validation and persistence test implementations. No blocking issue was identified in the inspected implementation. This is the supplied independent inspection result, not a new inspection performed during this documentation update.
+
+**Independent backend automated verification: PASS; independent PostgreSQL regression gate: CLOSED.** Shared contract acknowledgment by Hannah and Xerxes, frontend integration, preview adapter compatibility with the new query controls, safe Windows attachment launching, actual desktop restart verification, combined manual acceptance and Windows x64 release verification remain outstanding. No team acknowledgment or manual acceptance is implied by the automated results or archive inspection.
+
+Implemented coverage and boundaries:
+
+- `TeacherDesktopDataRevisionTests`: authentication/DI registrations, identifier/query/enum/page/search validation, cancellation, canonical grade rejection, compatible DTO defaults, eleven fictional names and evidence 4/3/4 distribution.
+- `TeacherDesktopDataPostgresTests`: all enrolled students and ownership; literal assessment search and four stable sorts; name/status roster filtering and four sorts before pagination, global vs filtered counts, 10/1 pages and overflow safety; exact material filename/MIME/full bytes; canonical grade creation and unchanged historical reads; Manila PM/noon/midnight create/edit/fresh-service UTC persistence; second teacher decision surviving fresh services with original AI evidence unchanged, including missing AI.
+- Existing grade saves, evidence intake, assessment locking/deletion, migrations, records, database mappings, package versions, views and view models remain unchanged. Two existing class-creation test inputs now send canonical `10`; the existing malformed-Unicode fixture test targets the renamed fictional student.
+- PostgreSQL provider `ToQueryString()` inspection confirmed translation of owned-class nested projections, parameterized escaped ILIKE, status ranking, ordering and pagination. This inspection did not connect to PostgreSQL and is not relational execution evidence.
+- Preview changes are confined to the shared seed's names. Evidence retains 4/3/4; the separate preview distribution remains 8/1/2. Existing global fixture IDs with old names conflict intentionally with renamed identities; coordinate disposable synthetic data rather than reset databases or bypass identity validation.
+
+See [teacher-desktop-data-revision-handoff.md](teacher-desktop-data-revision-handoff.md) for exact provisional additive interfaces, DTOs, registrations, sort tie-breakers, error/cancellation behavior, usage, score/deadline presentation, fixture binding and the prepared PR description. Hannah/Xerxes acknowledgment is outstanding and has not been claimed. Hannah owns UI wiring, resetting Page after query changes, safe temporary attachment handling and default-app launching. Xerxes coordinates integration and the eventual main-target PR. No commit, push, PR creation, merge, desktop restart, attachment launch, screenshot or publication was performed.
+
+### Independent revision verification commands
+
+In the configured PowerShell session, first validate **without printing connection strings** that SAYSAI_POSTGRES targets `saysai_desktop_dev` and SAYSAI_TEST_POSTGRES targets `saysai_desktop_test`. Preserve the existing PostgreSQL fixture safeguards; never substitute the development database for test execution. Then run from the repository root:
+
+```powershell
+git status --short
+git diff --check
+dotnet restore .\SaysAI.Teacher.slnx
+dotnet build .\SaysAI.Teacher.slnx --configuration Debug --no-restore
+dotnet test .\SaysAI.Teacher.slnx --configuration Debug --no-build --logger "console;verbosity=minimal"
+dotnet list .\SaysAI.Teacher.slnx package --vulnerable --include-transitive
+```
+
+The subsequent independent execution recorded above passed all 259 cases, including 75 PostgreSQL cases, with zero skips. These commands remain the reproducible verification procedure. Fresh-service persistence checks do not prove desktop process restart. Shared contract acknowledgment by Hannah and Xerxes, frontend integration, preview adapter compatibility with new query controls, safe Windows attachment launching, actual desktop restart verification, combined manual acceptance, review revision policy acknowledgment and Windows x64 release verification remain separate pending gates. No schema, migration, dependency, authentication or release change is introduced by this revision.

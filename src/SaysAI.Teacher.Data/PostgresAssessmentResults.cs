@@ -5,7 +5,7 @@ using SaysAI.Teacher.Application;
 
 namespace SaysAI.Teacher.Data;
 
-internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbContext> database, TeacherSession session) : IAssessmentResults
+internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbContext> database, TeacherSession session) : IAssessmentResults, IAssessmentRosterQueries
 {
     public async Task<TeacherDecision> SaveDecisionAsync(Guid sessionId, SaveTeacherDecision request, CancellationToken cancellationToken = default)
     {
@@ -79,10 +79,20 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
     }
 
     public async Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, int page, CancellationToken cancellationToken = default)
+        => await GetRosterAsync(assessmentId, new AssessmentRosterQuery(Page: page), cancellationToken);
+
+    public async Task<AssessmentRosterPage> GetRosterAsync(Guid assessmentId, AssessmentRosterQuery query, CancellationToken cancellationToken = default)
     {
         Guid teacherId = session.RequireTeacherId();
+        cancellationToken.ThrowIfCancellationRequested();
         if (assessmentId == Guid.Empty) throw new TeacherRequestException("Select an assessment.", nameof(assessmentId));
+        if (query is null) throw new TeacherRequestException("Supply a roster query.", nameof(query));
+        int page = query.Page;
         if (page < 1) throw new TeacherRequestException("Page numbers start at 1.", nameof(page));
+        if (!Enum.IsDefined(query.Sort)) throw new TeacherRequestException("Select a supported roster order.", "Sort");
+        if (query.Status is { } suppliedStatus && !Enum.IsDefined(suppliedStatus))
+            throw new TeacherRequestException("Select a supported participation status.", "Status");
+        string? pattern = DataRules.LiteralContainsPattern(query.Search);
         await using var context = await database.CreateDbContextAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         Guid classId = await OwnedClass(context, assessmentId, teacherId, cancellationToken);
@@ -99,12 +109,25 @@ internal sealed class PostgresAssessmentResults(IDbContextFactory<TeacherDbConte
             g.Count(s => s.Status == AttemptStatus.Submitted))).SingleOrDefaultAsync(cancellationToken) ?? new(0, 0, 0);
         long total = (long)counts.NotAttempted + counts.InProgress + counts.Submitted;
         if (total > int.MaxValue) throw new TeacherRequestException("Roster exceeds the supported count range.");
+        var filtered = roster;
+        if (pattern is not null) filtered = filtered.Where(s => EF.Functions.ILike(s.Name, pattern, "\\"));
+        if (query.Status is { } status) filtered = filtered.Where(s => s.Status == status);
+        int filteredTotal = pattern is null && query.Status is null ? (int)total : await filtered.CountAsync(cancellationToken);
+        var ordered = query.Sort switch
+        {
+            RosterSort.NameDescending => filtered.OrderByDescending(s => s.Name).ThenBy(s => s.Id),
+            RosterSort.StatusAscending => filtered.OrderBy(s => s.Status == AttemptStatus.NotAttempted ? 0 : s.Status == AttemptStatus.InProgress ? 1 : 2)
+                .ThenBy(s => s.Name).ThenBy(s => s.Id),
+            RosterSort.StatusDescending => filtered.OrderByDescending(s => s.Status == AttemptStatus.NotAttempted ? 0 : s.Status == AttemptStatus.InProgress ? 1 : 2)
+                .ThenBy(s => s.Name).ThenBy(s => s.Id),
+            _ => filtered.OrderBy(s => s.Name).ThenBy(s => s.Id)
+        };
         long offset = (long)(page - 1) * AssessmentRosterPage.PageSize;
-        var rows = offset >= total ? [] : await roster.OrderBy(s => s.Name).ThenBy(s => s.Id)
+        var rows = offset >= filteredTotal ? [] : await ordered
             .Skip((int)offset).Take(AssessmentRosterPage.PageSize)
             .Select(s => new StudentAssessmentRow(s.Id, s.Name, s.Status, s.Reviewed)).ToListAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new(counts, page, (int)total, rows);
+        return new(counts, page, (int)total, rows) { FilteredTotalStudents = filteredTotal };
     }
 
     public async Task<StudentAssessmentResult> GetAsync(Guid assessmentId, Guid studentId, CancellationToken cancellationToken = default)

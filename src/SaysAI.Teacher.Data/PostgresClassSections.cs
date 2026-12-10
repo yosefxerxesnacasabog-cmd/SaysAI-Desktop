@@ -21,13 +21,17 @@ internal sealed class PostgresClassSections(IDbContextFactory<TeacherDbContext> 
     public async Task<ClassSectionDetails> CreateAsync(CreateClassSection request, CancellationToken cancellationToken = default)
     {
         Guid teacherId = session.RequireTeacherId();
+        if (request is null) throw new TeacherRequestException("Supply class details.", nameof(request));
+        string grade = RequiredText(request.GradeLevel, 32, nameof(request.GradeLevel));
+        if (grade is not ("7" or "8" or "9" or "10"))
+            throw new TeacherRequestException("Select Grade 7, 8, 9 or 10.", nameof(request.GradeLevel));
         var section = new ClassSection
         {
             Id = Guid.NewGuid(),
             TeacherId = teacherId,
             SectionName = RequiredText(request.SectionName, 100, nameof(request.SectionName)),
             Subject = RequiredText(request.Subject, 100, nameof(request.Subject)),
-            GradeLevel = RequiredText(request.GradeLevel, 32, nameof(request.GradeLevel)),
+            GradeLevel = grade,
             InviteCode = string.Empty
         };
 
