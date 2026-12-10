@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,8 +34,21 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string sectionName = "";
     [ObservableProperty] private string subject = "";
     [ObservableProperty] private string gradeLevel = "";
+    public bool IsGrade7 => GradeLevel == "7";
+    public bool IsGrade8 => GradeLevel == "8";
+    public bool IsGrade9 => GradeLevel == "9";
+    public bool IsGrade10 => GradeLevel == "10";
 
-    public bool HasDashboardAssessments => ActiveClass is not null && AssessmentsLoaded && HasAssessments;
+    [RelayCommand]
+    private void SelectGrade(string grade) => GradeLevel = grade;
+
+    partial void OnGradeLevelChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsGrade7));
+        OnPropertyChanged(nameof(IsGrade8));
+        OnPropertyChanged(nameof(IsGrade9));
+        OnPropertyChanged(nameof(IsGrade10));
+    }
 
     [RelayCommand]
     private void ShowRegistration()
@@ -109,36 +121,20 @@ public partial class WorkspaceViewModel
 
     private async Task LoadClassesAsync()
     {
-        Navigate(Screen.Classes, $"Welcome back, {Teacher?.FirstName}!", "Select a class to manage its oral assessments.");
+        ClearAssessmentSelection();
+        ActiveClass = null;
+        AssessmentList = [];
+        ClassStudents = [];
+        Navigate(Screen.Classes, "Home");
         ClassesLoaded = false;
         Classes = [];
         Classes = await sections.ListAsync();
         ClassesLoaded = true;
-        if (IsPreview && ActiveClass is null)
-            ActiveClass = Classes.FirstOrDefault();
-
-        if (assessments is not null && ActiveClass is { } section)
-        {
-            if (!Classes.Any(item => item.Id == section.Id))
-            {
-                ActiveClass = null;
-                ClearAssessmentSelection();
-                AssessmentList = [];
-                AssessmentsLoaded = false;
-                return;
-            }
-
-            AssessmentsLoaded = false;
-            AssessmentList = (await assessments.ListAsync(section.Id)).OrderBy(item => item.Deadline).ToArray();
-            AssessmentsLoaded = true;
-        }
     }
 
     [RelayCommand]
     private void AddClass()
     {
-        if (!OnClasses)
-            Navigate(Screen.Classes, $"Welcome back, {Teacher?.FirstName}!", "Select a class to manage its oral assessments.");
         AddingClass = true;
     }
 
@@ -148,6 +144,8 @@ public partial class WorkspaceViewModel
     [RelayCommand]
     private Task SaveClassAsync() => RunAsync(async () =>
     {
+        if (GradeLevel is not ("7" or "8" or "9" or "10"))
+            throw new TeacherRequestException("Select a grade level.");
         var section = await sections.CreateAsync(new CreateClassSection(SectionName, Subject, GradeLevel));
         ClearClassDraft();
         Classes = [.. Classes, section];

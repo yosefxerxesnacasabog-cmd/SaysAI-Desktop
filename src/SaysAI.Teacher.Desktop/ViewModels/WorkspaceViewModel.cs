@@ -8,12 +8,13 @@ namespace SaysAI.Teacher.Desktop.ViewModels;
 
 public partial class WorkspaceViewModel : ViewModelBase
 {
-    private enum Screen { SignIn, Register, Classes, Rubrics, NewRubric, Rubric, Assessments, NewAssessment, Assessment, Result }
+    private enum Screen { SignIn, Register, Classes, Rubrics, NewRubric, Rubric, Assessments, NewAssessment, Assessment, Result, Students }
 
     private Screen screen;
     private readonly Func<string, Task> copyText;
     private readonly Func<long, Task<LearningMaterialInput[]>> pickMaterials;
     private readonly Func<Task<TeacherIdentity>>? enterPreview;
+    private readonly Func<LearningMaterialInput, Task>? saveMaterial;
 
     [ObservableProperty] private bool busy;
     [ObservableProperty] private string? error;
@@ -28,7 +29,9 @@ public partial class WorkspaceViewModel : ViewModelBase
         Func<string, Task> copyText, Func<long, Task<LearningMaterialInput[]>> pickMaterials,
         Func<Task<TeacherIdentity>>? enterPreview = null,
         IAssessmentDetails? assessmentDetails = null, IAssessmentEvidenceImport? evidenceImport = null,
-        Func<Task<string?>>? pickEvidence = null)
+        Func<Task<string?>>? pickEvidence = null, Func<LearningMaterialInput, Task>? saveMaterial = null,
+        IClassEnrollments? classEnrollments = null, IAssessmentMaterials? assessmentMaterials = null,
+        IAssessmentRosterQueries? rosterQueries = null)
     {
         this.accounts = accounts;
         this.sections = sections;
@@ -44,6 +47,10 @@ public partial class WorkspaceViewModel : ViewModelBase
         this.assessmentDetails = assessmentDetails;
         this.evidenceImport = evidenceImport;
         this.pickEvidence = pickEvidence;
+        this.saveMaterial = saveMaterial;
+        this.classEnrollments = classEnrollments;
+        this.assessmentMaterials = assessmentMaterials;
+        this.rosterQueries = rosterQueries;
         CriteriaEditor = new CriteriaEditor();
     }
 
@@ -64,7 +71,8 @@ public partial class WorkspaceViewModel : ViewModelBase
     public bool OnNewAssessment => screen == Screen.NewAssessment;
     public bool OnAssessment => screen == Screen.Assessment;
     public bool OnResult => screen == Screen.Result;
-    public bool OnAssessmentNavigation => OnAssessments || OnNewAssessment || OnAssessment;
+    public bool OnClassStudents => screen == Screen.Students;
+    public bool OnAssessmentNavigation => OnAssessments || OnNewAssessment || OnAssessment || OnResult;
     public bool OnRubricNavigation => OnRubrics || OnNewRubric || OnRubric;
     public string TeacherName => Teacher is { } identity ? $"{identity.FirstName} {identity.LastName}" : "";
     public string TeacherInitials => Teacher is { } identity
@@ -100,7 +108,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     [
         nameof(OnSignIn), nameof(OnRegistration), nameof(OnClasses), nameof(OnRubrics),
         nameof(OnNewRubric), nameof(OnRubric), nameof(OnAssessments), nameof(OnNewAssessment),
-        nameof(OnAssessment), nameof(OnResult), nameof(OnAssessmentNavigation), nameof(OnRubricNavigation)
+        nameof(OnAssessment), nameof(OnResult), nameof(OnAssessmentNavigation), nameof(OnRubricNavigation), nameof(OnClassStudents)
     ];
 
     private async Task RunAsync(Func<Task> operation)

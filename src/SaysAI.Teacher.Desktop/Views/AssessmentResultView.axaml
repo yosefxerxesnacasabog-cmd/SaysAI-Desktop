@@ -17,7 +17,7 @@
             <Border Classes="card" Grid.Column="1"
                     IsVisible="{Binding Result.AiSuggestedPoints, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <StackPanel Spacing="2" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Classes="label" Text="AI suggested score"/>
+                    <TextBlock Classes="label" Text="Original AI suggestion"/>
                     <TextBlock Classes="score" Text="{Binding AiScoreLabel}"/>
                     <TextBlock Classes="muted" Text="{Binding AiPointsBreakdown}"
                                IsVisible="{Binding AiPointsBreakdown, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
@@ -49,7 +49,9 @@
                                 <ItemsControl ItemsSource="{Binding AssessmentContent.Materials}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="app:LearningMaterialMetadata">
-                                            <TextBlock Classes="label" Text="{Binding FileName}"/>
+                                            <Button Content="{Binding FileName}" ToolTip.Tip="Save reference material"
+                                                    Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenMaterialCommand}"
+                                                    CommandParameter="{Binding}"/>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -105,14 +107,20 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="app:TranscriptTurn">
-                                        <Grid ColumnDefinitions="38,*" ColumnSpacing="10">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                             <Border Classes="avatar" Height="32" Width="32" VerticalAlignment="Top"
+                                                    IsVisible="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsPrompt}}"
                                                     Classes.prompt="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsPrompt}}">
-                                                <TextBlock Classes="avatar" Text="{Binding Speaker, Converter={x:Static vm:PresentationConverters.SpeakerLabel}}"/>
+                                                <TextBlock Classes="avatar" Text="AI"/>
                                             </Border>
                                             <Border Grid.Column="1" Padding="13,10" CornerRadius="10" Classes="message"
+                                                    HorizontalAlignment="{Binding Speaker, Converter={x:Static vm:PresentationConverters.ConversationAlignment}}"
                                                     Classes.prompt="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsPrompt}}">
                                                 <TextBlock Text="{Binding Text}"/>
+                                            </Border>
+                                            <Border Grid.Column="2" Classes="avatar" Height="32" Width="32" VerticalAlignment="Top"
+                                                    IsVisible="{Binding Speaker, Converter={x:Static vm:PresentationConverters.IsStudent}}">
+                                                <TextBlock Classes="avatar" Text="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).ResultInitials}"/>
                                             </Border>
                                         </Grid>
                                     </DataTemplate>
@@ -155,8 +163,10 @@
                                 <Button Classes="gold" Content="Use AI suggested points" Command="{Binding UseSuggestedPointsCommand}"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding CanUseSuggestedPoints}"/>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Classes="label" Text="Final points"/>
-                                    <TextBox AutomationProperties.Name="Final points" Text="{Binding FinalPoints}"/>
+                                    <TextBlock Classes="label" Text="Score"/>
+                                    <TextBox AutomationProperties.Name="Score" Text="{Binding FinalPoints}"/>
+                                    <TextBlock Classes="label" Text="{Binding ScorePercentage, StringFormat='Percentage  {0}'}"/>
+                                    <TextBlock Classes="muted" Text="Score ÷ total rubric points × 100"/>
                                 </StackPanel>
                                 <StackPanel Spacing="4">
                                     <TextBlock Classes="label" Text="Feedback (optional)"/>
