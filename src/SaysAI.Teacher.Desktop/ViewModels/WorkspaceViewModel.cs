@@ -12,7 +12,7 @@ public partial class WorkspaceViewModel : ViewModelBase
 
     private Screen screen;
     private readonly Func<string, Task> copyText;
-    private readonly Func<Task<LearningMaterialInput[]>> pickMaterials;
+    private readonly Func<long, Task<LearningMaterialInput[]>> pickMaterials;
     private readonly Func<Task<TeacherIdentity>>? enterPreview;
 
     [ObservableProperty] private bool busy;
@@ -25,7 +25,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     public WorkspaceViewModel(
         ITeacherAccounts accounts, IClassSections sections, IReusableRubrics rubrics, IAssessmentDeletion deletion,
         IAssessments? assessments, IAssessmentResults? results, bool developmentData, bool databaseConfigured,
-        Func<string, Task> copyText, Func<Task<LearningMaterialInput[]>> pickMaterials,
+        Func<string, Task> copyText, Func<long, Task<LearningMaterialInput[]>> pickMaterials,
         Func<Task<TeacherIdentity>>? enterPreview = null)
     {
         this.accounts = accounts;

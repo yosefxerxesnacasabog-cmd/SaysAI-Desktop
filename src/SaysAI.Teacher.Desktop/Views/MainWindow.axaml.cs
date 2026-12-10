@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -56,40 +53,21 @@ public partial class MainWindow : Window
         await clipboard.SetTextAsync(text);
     }
 
-    internal async Task<LearningMaterialInput[]> PickMaterialsAsync()
+    internal async Task<LearningMaterialInput[]> PickMaterialsAsync(long attachedBytes)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = "Choose learning materials",
             AllowMultiple = true
         });
-        var materials = new List<LearningMaterialInput>();
-        foreach (var file in files)
+        try
         {
-            try
-            {
-                await using var stream = await file.OpenReadAsync();
-                using var content = new MemoryStream();
-                await stream.CopyToAsync(content);
-                materials.Add(new LearningMaterialInput(file.Name, MediaType(file.Name), content.ToArray()));
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new TeacherRequestException($"Could not read {file.Name}. Check access and choose the file again.");
-            }
+            return await LearningMaterialFiles.ReadAsync(files, attachedBytes);
         }
-
-        return materials.ToArray();
+        finally
+        {
+            foreach (var file in files)
+                file.Dispose();
+        }
     }
-
-    private static string MediaType(string name) => Path.GetExtension(name).ToLowerInvariant() switch
-    {
-        ".pdf" => "application/pdf",
-        ".txt" => "text/plain",
-        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        ".pptx" => "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-        ".png" => "image/png",
-        ".jpg" or ".jpeg" => "image/jpeg",
-        _ => "application/octet-stream"
-    };
 }

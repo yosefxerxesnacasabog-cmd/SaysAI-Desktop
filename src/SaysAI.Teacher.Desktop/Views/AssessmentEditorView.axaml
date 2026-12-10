@@ -44,6 +44,7 @@
                     </StackPanel>
                     <StackPanel Spacing="7">
                         <TextBlock Classes="label" Text="Reference Materials"/>
+                        <TextBlock Classes="muted" Text="{Binding AttachmentLimitHint}"/>
                         <Button Content="+ Add Files" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Command="{Binding AddMaterialsCommand}"/>
                         <ItemsControl ItemsSource="{Binding Materials}">

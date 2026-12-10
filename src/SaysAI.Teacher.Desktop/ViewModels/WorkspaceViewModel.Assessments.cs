@@ -41,6 +41,7 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private ReusableRubricDetails? selectedRubric;
 
     public ObservableCollection<LearningMaterialInput> Materials { get; } = [];
+    public string AttachmentLimitHint => LearningMaterialFiles.LimitHint;
     public ObservableCollection<QuestionDraft> Questions { get; } = [new()];
     public bool HasAssessments => assessments is not null;
     public bool UsingCustomCriteria => SelectedRubric is null;
@@ -124,7 +125,7 @@ public partial class WorkspaceViewModel
     [RelayCommand]
     private Task AddMaterialsAsync() => RunAsync(async () =>
     {
-        foreach (var material in await pickMaterials())
+        foreach (var material in await pickMaterials(Materials.Sum(material => (long)material.Content.Length)))
             Materials.Add(material);
     });
 
