@@ -6,18 +6,33 @@ using static SaysAI.Teacher.Data.DataRules;
 namespace SaysAI.Teacher.Data;
 
 internal sealed class PostgresAssessments(IDbContextFactory<TeacherDbContext> database, TeacherSession session)
-    : IAssessments, IAssessmentDetails
+    : IAssessments, IAssessmentDetails, IAssessmentListQueries
 {
     public async Task<IReadOnlyList<AssessmentSummary>> ListAsync(Guid classSectionId, CancellationToken cancellationToken = default)
+        => await ListAsync(classSectionId, new AssessmentListQuery(), cancellationToken);
+
+    public async Task<IReadOnlyList<AssessmentSummary>> ListAsync(Guid classSectionId, AssessmentListQuery query, CancellationToken cancellationToken = default)
     {
         Guid teacherId = session.RequireTeacherId();
+        cancellationToken.ThrowIfCancellationRequested();
         RequireId(classSectionId, nameof(classSectionId));
+        if (query is null) throw new TeacherRequestException("Supply an assessment query.", nameof(query));
+        if (!Enum.IsDefined(query.Sort)) throw new TeacherRequestException("Select a supported assessment order.", "Sort");
+        string? pattern = LiteralContainsPattern(query.Search);
         await using var context = await database.CreateDbContextAsync(cancellationToken);
+        var assessments = context.Assessments.AsNoTracking().Where(a => a.ClassSectionId == classSectionId);
+        if (pattern is not null) assessments = assessments.Where(a => EF.Functions.ILike(a.Title, pattern, "\\"));
+        var ordered = query.Sort switch
+        {
+            AssessmentSort.DeadlineDescending => assessments.OrderByDescending(a => a.Deadline).ThenBy(a => a.Title).ThenBy(a => a.Id),
+            AssessmentSort.TitleAscending => assessments.OrderBy(a => a.Title).ThenBy(a => a.Deadline).ThenBy(a => a.Id),
+            AssessmentSort.TitleDescending => assessments.OrderByDescending(a => a.Title).ThenBy(a => a.Deadline).ThenBy(a => a.Id),
+            _ => assessments.OrderBy(a => a.Deadline).ThenBy(a => a.Title).ThenBy(a => a.Id)
+        };
         // One statement: even an empty list is authorized within the same snapshot.
         return await context.ClassSections.AsNoTracking()
             .Where(c => c.Id == classSectionId && c.TeacherId == teacherId)
-            .Select(c => context.Assessments.Where(a => a.ClassSectionId == c.Id)
-                .OrderBy(a => a.Deadline).ThenBy(a => a.Title).ThenBy(a => a.Id)
+            .Select(c => ordered.Where(a => a.ClassSectionId == c.Id)
                 .Select(a => new AssessmentSummary(a.Id, a.ClassSectionId, a.Title, a.Description, a.Deadline)).ToList())
             .SingleOrDefaultAsync(cancellationToken)
             ?? throw new TeacherRequestException("Class section is unavailable.", nameof(classSectionId));
