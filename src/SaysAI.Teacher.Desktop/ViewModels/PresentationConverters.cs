@@ -18,6 +18,20 @@ public static class PresentationConverters
     public static IValueConverter IsPending { get; } =
         new FuncValueConverter<AttemptStatus, bool>(status => status != AttemptStatus.Submitted);
 
+    public static IValueConverter ReviewStatus { get; } =
+        new FuncValueConverter<StudentAssessmentRow, string>(row => row switch
+        {
+            { Status: AttemptStatus.Submitted, Reviewed: true } => "Reviewed",
+            { Status: AttemptStatus.Submitted } => "Needs review",
+            { Status: AttemptStatus.InProgress } => "Awaiting submission",
+            { Status: AttemptStatus.NotAttempted } => "Not started",
+            _ => "Unavailable"
+        });
+
+    public static IValueConverter NeedsReview { get; } =
+        new FuncValueConverter<StudentAssessmentRow, bool>(row =>
+            row is { Status: AttemptStatus.Submitted, Reviewed: false });
+
     public static IValueConverter IsPrompt { get; } =
         new FuncValueConverter<TranscriptSpeaker, bool>(speaker => speaker == TranscriptSpeaker.Prompt);
 

@@ -181,6 +181,9 @@
     <Style Selector="Border.badge.pending TextBlock">
         <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
     </Style>
+    <Style Selector="Border.badge.awaitingSubmission">
+        <Setter Property="Background" Value="{StaticResource WorkspaceBrush}"/>
+    </Style>
     <Style Selector="Border.decision">
         <Setter Property="Background" Value="{StaticResource WorkspaceBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GreenBrush}"/>

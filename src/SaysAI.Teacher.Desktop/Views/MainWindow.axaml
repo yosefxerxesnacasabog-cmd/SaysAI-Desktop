@@ -116,19 +116,17 @@
             <Border Grid.Row="1" Classes="workspaceHeader" Margin="24,18,24,0" IsVisible="{Binding IsSignedIn}"
                     IsEnabled="{Binding CanUseWorkspace}">
                 <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                    <StackPanel Spacing="4" VerticalAlignment="Center">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" HorizontalAlignment="Left">
-                            <TextBlock Classes="heading" Text="{Binding Heading}" VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Classes="iconOnly" VerticalAlignment="Center"
-                                    Command="{Binding HeaderBackCommand}" AutomationProperties.Name="{Binding HeaderBackLabel}"
-                                    ToolTip.Tip="{Binding HeaderBackLabel}"
-                                    IsVisible="{Binding HeaderBackCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
-                                <Path Classes="actionIcon" Data="{StaticResource BackIcon}"/>
-                            </Button>
-                        </Grid>
-                        <TextBlock Classes="muted" Text="{Binding Subtitle}"
+                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                        <Button Classes="iconOnly" Margin="0,0,8,0" VerticalAlignment="Center"
+                                Command="{Binding HeaderBackCommand}" AutomationProperties.Name="{Binding HeaderBackLabel}"
+                                ToolTip.Tip="{Binding HeaderBackLabel}"
+                                IsVisible="{Binding HeaderBackCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Path Classes="actionIcon" Data="{StaticResource BackIcon}"/>
+                        </Button>
+                        <TextBlock Grid.Column="1" Classes="heading" Text="{Binding Heading}" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="muted" Margin="0,4,0,0" Text="{Binding Subtitle}"
                                    IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                    </StackPanel>
+                    </Grid>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
                         <Border Classes="avatar" Height="40" Width="40">
                             <TextBlock Classes="avatar" Text="{Binding TeacherInitials}"/>
@@ -512,7 +510,7 @@
                                         </WrapPanel>
                                         <TextBlock Text="No students match." Classes="muted" Margin="16,12" IsVisible="{Binding !Roster.TotalStudents}"/>
                                         <Border Classes="tableHeader" IsVisible="{Binding Roster.TotalStudents, Converter={x:Static vm:PresentationConverters.HasItems}}">
-                                            <Grid ColumnDefinitions="*,116,104,108" ColumnSpacing="12">
+                                            <Grid ColumnDefinitions="*,116,144,108" ColumnSpacing="12">
                                                 <TextBlock Classes="label" Text="Student"/>
                                                 <TextBlock Classes="label" Grid.Column="1" Text="Status"/>
                                                 <TextBlock Classes="label" Grid.Column="2" Text="Review"/>
@@ -523,7 +521,7 @@
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="app:StudentAssessmentRow">
                                                     <Border Classes="tableRow">
-                                                        <Grid ColumnDefinitions="*,116,104,108" ColumnSpacing="12">
+                                                        <Grid ColumnDefinitions="*,116,144,108" ColumnSpacing="12">
                                                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                                                                 <Border Classes="avatar" Height="30" Width="30" VerticalAlignment="Center">
                                                                     <TextBlock Classes="avatar" FontSize="10"
@@ -535,8 +533,10 @@
                                                                     Classes.pending="{Binding Status, Converter={x:Static vm:PresentationConverters.IsPending}}">
                                                                 <TextBlock FontSize="12" Text="{Binding Status, Converter={StaticResource AttemptStatusConverter}}"/>
                                                             </Border>
-                                                            <Border Classes="badge" Grid.Column="2" VerticalAlignment="Center" IsVisible="{Binding Reviewed}">
-                                                                <TextBlock Classes="caption" Text="Reviewed"/>
+                                                            <Border Classes="badge" Grid.Column="2" VerticalAlignment="Center"
+                                                                    Classes.awaitingSubmission="{Binding Status, Converter={x:Static vm:PresentationConverters.IsPending}}"
+                                                                    Classes.pending="{Binding Converter={x:Static vm:PresentationConverters.NeedsReview}}">
+                                                                <TextBlock Classes="caption" Text="{Binding Converter={x:Static vm:PresentationConverters.ReviewStatus}}"/>
                                                             </Border>
                                                             <Button Grid.Column="3" Classes="compact" Content="View result" VerticalAlignment="Center"
                                                                     Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).OpenResultCommand}"
