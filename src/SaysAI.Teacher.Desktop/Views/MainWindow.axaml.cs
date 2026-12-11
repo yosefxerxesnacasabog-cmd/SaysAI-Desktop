@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.ComponentModel;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
@@ -14,6 +15,10 @@ namespace SaysAI.Teacher.Desktop.Views;
 
 public partial class MainWindow : Window
 {
+    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3);
+    private readonly DispatcherTimer toastTimer = new() { Interval = ToastDuration };
+    private WorkspaceViewModel? workspace;
+
     public static readonly StyledProperty<int> ClassCardColumnsProperty =
         AvaloniaProperty.Register<MainWindow, int>(nameof(ClassCardColumns), 3);
 
@@ -26,19 +31,49 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        toastTimer.Tick += (_, _) =>
+        {
+            toastTimer.Stop();
+            if (workspace is not { } current) return;
+            current.Notice = null;
+            current.Error = null;
+        };
         DataContextChanged += (_, _) =>
         {
-            if (DataContext is WorkspaceViewModel workspace)
-                workspace.PropertyChanged += (_, args) =>
-                {
-                    if (args.PropertyName == nameof(WorkspaceViewModel.Heading))
-                        Dispatcher.UIThread.Post(PageScroll.ScrollToHome, DispatcherPriority.Loaded);
-                };
+            DetachWorkspace();
+            workspace = DataContext as WorkspaceViewModel;
+            if (workspace is { } current)
+                current.PropertyChanged += OnWorkspaceChanged;
         };
+        Closed += (_, _) => DetachWorkspace();
+    }
+
+    private void DetachWorkspace()
+    {
+        toastTimer.Stop();
+        if (workspace is { } current)
+            current.PropertyChanged -= OnWorkspaceChanged;
+        workspace = null;
+    }
+
+    private void OnWorkspaceChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(WorkspaceViewModel.Heading))
+            Dispatcher.UIThread.Post(PageScroll.ScrollToHome, DispatcherPriority.Loaded);
+        if (args.PropertyName == nameof(WorkspaceViewModel.DeletePreview) && workspace?.DeletePreview is not null)
+            Dispatcher.UIThread.Post(() => CancelDeletionButton.Focus(), DispatcherPriority.Loaded);
+        if (args.PropertyName == nameof(WorkspaceViewModel.Busy) && workspace is { Busy: false, DeletePreview: not null })
+            Dispatcher.UIThread.Post(() => CancelDeletionButton.Focus(), DispatcherPriority.Loaded);
+        if (args.PropertyName is nameof(WorkspaceViewModel.Notice) or nameof(WorkspaceViewModel.Error))
+        {
+            toastTimer.Stop();
+            if (workspace?.Notice is not null || workspace?.Error is not null)
+                toastTimer.Start();
+        }
     }
 
     private void ResizeClassGrid(object? sender, SizeChangedEventArgs args) =>
-        ClassCardColumns = Math.Clamp((int)((args.NewSize.Width - 50) / 245), 1, 3);
+        ClassCardColumns = Math.Clamp((int)((args.NewSize.Width - 40) / 264), 1, 3);
 
     internal async Task OpenMaterialAsync(LearningMaterialInput material)
     {

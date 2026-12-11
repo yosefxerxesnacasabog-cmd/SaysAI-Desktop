@@ -16,7 +16,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     private readonly Func<Task<TeacherIdentity>>? enterPreview;
     private readonly Func<LearningMaterialInput, Task>? saveMaterial;
 
-    [ObservableProperty] private bool busy;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanUseWorkspace))] private bool busy;
     [ObservableProperty] private string? error;
     [ObservableProperty] private string? notice;
     [ObservableProperty] private string heading = "Teacher sign-in";
@@ -61,6 +61,7 @@ public partial class WorkspaceViewModel : ViewModelBase
     public bool CanAuthenticate => !IsPreview && DatabaseConfigured;
     public string SignOutLabel => IsPreview ? "Preview sign-in screen" : "Sign out";
     public bool IsSignedIn => Teacher is not null;
+    public bool CanUseWorkspace => !Busy && DeletePreview is null;
     public bool OnSignIn => screen == Screen.SignIn;
     public bool OnRegistration => screen == Screen.Register;
     public bool OnClasses => screen == Screen.Classes;
@@ -72,6 +73,8 @@ public partial class WorkspaceViewModel : ViewModelBase
     public bool OnAssessment => screen == Screen.Assessment;
     public bool OnResult => screen == Screen.Result;
     public bool OnClassStudents => screen == Screen.Students;
+    public bool OnClassWorkspace => OnAssessments || OnClassStudents;
+    public bool OnClassNavigation => OnAssessmentNavigation || OnClassStudents;
     public bool OnAssessmentNavigation => OnAssessments || OnNewAssessment || OnAssessment || OnResult;
     public bool OnRubricNavigation => OnRubrics || OnNewRubric || OnRubric;
     public string TeacherName => Teacher is { } identity ? $"{identity.FirstName} {identity.LastName}" : "";
@@ -108,7 +111,8 @@ public partial class WorkspaceViewModel : ViewModelBase
     [
         nameof(OnSignIn), nameof(OnRegistration), nameof(OnClasses), nameof(OnRubrics),
         nameof(OnNewRubric), nameof(OnRubric), nameof(OnAssessments), nameof(OnNewAssessment),
-        nameof(OnAssessment), nameof(OnResult), nameof(OnAssessmentNavigation), nameof(OnRubricNavigation), nameof(OnClassStudents)
+        nameof(OnAssessment), nameof(OnResult), nameof(OnAssessmentNavigation), nameof(OnRubricNavigation),
+        nameof(OnClassStudents), nameof(OnClassWorkspace), nameof(OnClassNavigation)
     ];
 
     private async Task RunAsync(Func<Task> operation)
@@ -116,7 +120,6 @@ public partial class WorkspaceViewModel : ViewModelBase
         if (Busy) return;
         Error = null;
         Notice = null;
-        ClearRegistrationErrors();
         Busy = true;
         try
         {

@@ -6,6 +6,10 @@ namespace SaysAI.Teacher.Desktop.ViewModels;
 
 public static class PresentationConverters
 {
+    public static IMultiValueConverter IsActiveClass { get; } =
+        new FuncMultiValueConverter<object, bool>(values =>
+            values is [true, ClassSectionDetails selected, ClassSectionDetails candidate] && selected.Id == candidate.Id);
+
     public static IValueConverter ManilaDate { get; } =
         new FuncValueConverter<System.DateTimeOffset, string>(WorkspaceViewModel.FormatManila);
     public static IValueConverter Initials { get; } =

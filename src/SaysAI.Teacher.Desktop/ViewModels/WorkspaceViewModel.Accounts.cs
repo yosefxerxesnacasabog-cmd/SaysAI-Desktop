@@ -29,14 +29,18 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string? passwordError;
     [ObservableProperty] private string? confirmPasswordError;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ClassCards))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ClassCards)), NotifyPropertyChangedFor(nameof(ShowEmptyClasses))]
     private IReadOnlyList<ClassSectionDetails> classes = [];
     public IReadOnlyList<ClassCard> ClassCards => Classes.Select((section, index) => new ClassCard(section, index % 3)).ToArray();
-    [ObservableProperty] private bool classesLoaded;
-    [ObservableProperty] private bool addingClass;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEmptyClasses))] private bool classesLoaded;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEmptyClasses))] private bool addingClass;
     [ObservableProperty] private string sectionName = "";
     [ObservableProperty] private string subject = "";
     [ObservableProperty] private string gradeLevel = "";
+    [ObservableProperty] private string? sectionNameError;
+    [ObservableProperty] private string? subjectError;
+    [ObservableProperty] private string? gradeLevelError;
+    public bool ShowEmptyClasses => ClassesLoaded && Classes.Count == 0 && !AddingClass;
     public bool IsGrade7 => GradeLevel == "7";
     public bool IsGrade8 => GradeLevel == "8";
     public bool IsGrade9 => GradeLevel == "9";
@@ -47,11 +51,26 @@ public partial class WorkspaceViewModel
 
     partial void OnGradeLevelChanged(string value)
     {
+        GradeLevelError = null;
         OnPropertyChanged(nameof(IsGrade7));
         OnPropertyChanged(nameof(IsGrade8));
         OnPropertyChanged(nameof(IsGrade9));
         OnPropertyChanged(nameof(IsGrade10));
     }
+
+    partial void OnSectionNameChanged(string value) => SectionNameError = null;
+    partial void OnSubjectChanged(string value) => SubjectError = null;
+    partial void OnGmailChanged(string value) => GmailError = null;
+    partial void OnTeacherIdNumberChanged(string value) => TeacherIdNumberError = null;
+    partial void OnFirstNameChanged(string value) => FirstNameError = null;
+    partial void OnMiddleNameChanged(string value) => MiddleNameError = null;
+    partial void OnLastNameChanged(string value) => LastNameError = null;
+    partial void OnPasswordChanged(string value)
+    {
+        PasswordError = null;
+        ConfirmPasswordError = null;
+    }
+    partial void OnConfirmPasswordChanged(string value) => ConfirmPasswordError = null;
 
     [RelayCommand]
     private void ShowRegistration()
@@ -82,8 +101,9 @@ public partial class WorkspaceViewModel
     [RelayCommand]
     private Task SignInAsync() => RunAsync(async () =>
     {
-        if (string.IsNullOrWhiteSpace(Gmail) || string.IsNullOrEmpty(Password))
-            throw new TeacherRequestException("Enter your Gmail and password.");
+        GmailError = string.IsNullOrWhiteSpace(Gmail) ? "Enter your Gmail." : null;
+        PasswordError = string.IsNullOrEmpty(Password) ? "Enter your password." : null;
+        if (GmailError is not null || PasswordError is not null) return;
 
         var identity = await accounts.SignInAsync(Gmail, Password);
         Password = "";
@@ -124,13 +144,15 @@ public partial class WorkspaceViewModel
 
     private async Task LoadClassesAsync()
     {
+        ClearClassDraft();
         ClearAssessmentSelection();
         ActiveClass = null;
         AssessmentList = [];
         ClassStudents = [];
+        PeopleSearch = "";
+        PeopleSortIndex = 0;
         Navigate(Screen.Classes, "Home");
         ClassesLoaded = false;
-        Classes = [];
         Classes = await sections.ListAsync();
         ClassesLoaded = true;
     }
@@ -139,22 +161,44 @@ public partial class WorkspaceViewModel
     private void AddClass()
     {
         AddingClass = true;
+        Heading = "Create class";
     }
 
     [RelayCommand]
-    private void CancelClass() => ClearClassDraft();
+    private void CancelClass()
+    {
+        ClearClassDraft();
+        Navigate(Screen.Classes, "Home");
+    }
 
     [RelayCommand]
     private Task SaveClassAsync() => RunAsync(async () =>
     {
-        if (GradeLevel is not ("7" or "8" or "9" or "10"))
-            throw new TeacherRequestException("Select a grade level.");
-        var section = await sections.CreateAsync(new CreateClassSection(SectionName, Subject, GradeLevel));
+        SectionNameError = string.IsNullOrWhiteSpace(SectionName) ? "Enter a section name." : null;
+        SubjectError = string.IsNullOrWhiteSpace(Subject) ? "Enter a subject." : null;
+        GradeLevelError = GradeLevel is not ("7" or "8" or "9" or "10") ? "Select a grade level." : null;
+        if (SectionNameError is not null || SubjectError is not null || GradeLevelError is not null) return;
+
+        ClassSectionDetails section;
+        try
+        {
+            section = await sections.CreateAsync(new CreateClassSection(SectionName, Subject, GradeLevel));
+        }
+        catch (TeacherRequestException exception) when (exception.Field is nameof(SectionName) or nameof(Subject) or nameof(GradeLevel))
+        {
+            switch (exception.Field)
+            {
+                case nameof(SectionName): SectionNameError = exception.Message; break;
+                case nameof(Subject): SubjectError = exception.Message; break;
+                case nameof(GradeLevel): GradeLevelError = exception.Message; break;
+            }
+            return;
+        }
         ClearClassDraft();
         Classes = [.. Classes, section];
         ClassesLoaded = true;
-        Notice = "Class created. Its ID and invite code are on the class card.";
-        Classes = await sections.ListAsync();
+        Navigate(Screen.Classes, "Home");
+        Notice = "Class created.";
     });
 
     [RelayCommand]
@@ -168,6 +212,7 @@ public partial class WorkspaceViewModel
     private void ClearClassDraft()
     {
         SectionName = Subject = GradeLevel = "";
+        SectionNameError = SubjectError = GradeLevelError = null;
         AddingClass = false;
     }
 
@@ -203,7 +248,6 @@ public partial class WorkspaceViewModel
 
 public sealed record ClassCard(ClassSectionDetails Section, int ColorIndex)
 {
-    public string ShortId => Section.Id.ToString("N")[..8].ToUpperInvariant();
     public bool Alternate => ColorIndex == 1;
     public bool Deep => ColorIndex == 2;
 }

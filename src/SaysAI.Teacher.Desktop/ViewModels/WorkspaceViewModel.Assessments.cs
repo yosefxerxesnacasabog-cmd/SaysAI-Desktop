@@ -21,11 +21,15 @@ public partial class WorkspaceViewModel
     private readonly IAssessmentMaterials? assessmentMaterials;
 
     [ObservableProperty] private ClassSectionDetails? activeClass;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private IReadOnlyList<AssessmentSummary> assessmentList = [];
-    [ObservableProperty] private bool assessmentsLoaded;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private string assessmentSearch = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments)), NotifyPropertyChangedFor(nameof(IsEmptyClasswork))]
+    private IReadOnlyList<AssessmentSummary> assessmentList = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsEmptyClasswork))] private bool assessmentsLoaded;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments)), NotifyPropertyChangedFor(nameof(HasAssessmentSearch))]
+    private string assessmentSearch = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleAssessments))] private int assessmentSortIndex;
-    [ObservableProperty] private IReadOnlyList<ClassStudentRow> classStudents = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleClassStudents))] private IReadOnlyList<ClassStudentRow> classStudents = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleClassStudents))] private string peopleSearch = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(VisibleClassStudents))] private int peopleSortIndex;
     [ObservableProperty] private string? classStudentsMessage;
     [ObservableProperty] private AssessmentSummary? activeAssessment;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(SavedRubricTotal)), NotifyPropertyChangedFor(nameof(ScorePercentage))]
@@ -40,7 +44,7 @@ public partial class WorkspaceViewModel
     [ObservableProperty] private string? deadlineError;
     [ObservableProperty] private string? questionsError;
     [ObservableProperty] private bool editingAssessment;
-    [ObservableProperty] private AssessmentDeletePreview? deletePreview;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanUseWorkspace))] private AssessmentDeletePreview? deletePreview;
     [ObservableProperty] private string? deletePrompt;
     [ObservableProperty] private IReadOnlyList<ReusableRubricSummary> assessmentRubrics = [];
     [ObservableProperty] private ReusableRubricSummary? rubricToPreview;
@@ -55,6 +59,21 @@ public partial class WorkspaceViewModel
     public bool HasAssessments => assessments is not null;
     public bool UsingCustomCriteria => RubricToPreview is null;
     public IReadOnlyList<string> AssessmentSortOptions { get; } = ["Title A–Z", "Title Z–A", "Earliest deadline", "Latest deadline"];
+    public IReadOnlyList<string> PeopleSortOptions { get; } = ["Name A–Z", "Name Z–A"];
+    public bool HasAssessmentSearch => !string.IsNullOrWhiteSpace(AssessmentSearch);
+    public bool IsEmptyClasswork => AssessmentsLoaded && AssessmentList.Count == 0;
+
+    public IReadOnlyList<ClassStudentRow> VisibleClassStudents
+    {
+        get
+        {
+            var matches = ClassStudents.Where(student => student.StudentName.Contains(PeopleSearch.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            var ordered = PeopleSortIndex == 1
+                ? matches.OrderByDescending(student => student.StudentName, StringComparer.CurrentCultureIgnoreCase)
+                : matches.OrderBy(student => student.StudentName, StringComparer.CurrentCultureIgnoreCase);
+            return ordered.ThenBy(student => student.StudentId).ToArray();
+        }
+    }
     public IReadOnlyList<AssessmentSummary> VisibleAssessments
     {
         get
@@ -120,6 +139,13 @@ public partial class WorkspaceViewModel
     private Task OpenClassAsync(ClassSectionDetails? section) => RunAsync(async () =>
     {
         if (section is null) return;
+        if (ActiveClass?.Id != section.Id)
+        {
+            PeopleSearch = "";
+            PeopleSortIndex = 0;
+            ClassStudents = [];
+        }
+        ClearClassDraft();
         ActiveClass = section;
         AssessmentSearch = "";
         AssessmentSortIndex = 0;
@@ -130,10 +156,13 @@ public partial class WorkspaceViewModel
     private Task OpenAssessmentsAsync() => RunAsync(LoadAssessmentsAsync);
 
     [RelayCommand]
+    private void ClearAssessmentSearch() => AssessmentSearch = "";
+
+    [RelayCommand]
     private Task OpenClassStudentsAsync() => RunAsync(async () =>
     {
         if (ActiveClass is not { } section) return;
-        Navigate(Screen.Students, "Students", section.SectionName);
+        Navigate(Screen.Students, section.SectionName, $"{section.Subject} · Grade {section.GradeLevel}");
         ClassStudents = [];
         ClassStudentsMessage = null;
         if (classEnrollments is not null)
@@ -149,23 +178,6 @@ public partial class WorkspaceViewModel
         if (ClassStudents.Count == 0)
             ClassStudentsMessage = "No students are enrolled in this class.";
     });
-
-    [RelayCommand]
-    private Task BackFromClassStudentsAsync() => RunAsync(async () =>
-    {
-        if (ActiveAssessment is { } item)
-        {
-            Navigate(Screen.Assessment, item.Title, ActiveClass?.SectionName);
-            await ReadRosterAsync(Roster?.Page ?? 1, refresh: true);
-        }
-        else
-            await LoadAssessmentsAsync();
-    });
-
-    [RelayCommand]
-    private Task OpenEnrolledStudentAsync(ClassStudentRow? student) =>
-        student is null ? Task.CompletedTask :
-            OpenResultAsync(new StudentAssessmentRow(student.StudentId, student.StudentName, AttemptStatus.NotAttempted, false));
 
     [RelayCommand]
     private Task OpenDraftMaterialAsync(LearningMaterialInput? material) => RunAsync(async () =>

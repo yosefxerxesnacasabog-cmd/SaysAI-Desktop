@@ -10,6 +10,11 @@
     </Application.DataTemplates>
 
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#05723A"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://SaysAI.Teacher.Desktop/Styles/TeacherTheme.axaml"/>
     </Application.Styles>
 </Application>
