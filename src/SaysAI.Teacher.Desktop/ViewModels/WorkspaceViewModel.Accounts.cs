@@ -33,14 +33,14 @@ public partial class WorkspaceViewModel
     private IReadOnlyList<ClassSectionDetails> classes = [];
     public IReadOnlyList<ClassCard> ClassCards => Classes.Select((section, index) => new ClassCard(section, index % 3)).ToArray();
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEmptyClasses))] private bool classesLoaded;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEmptyClasses))] private bool addingClass;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanUseWorkspace))] private bool addingClass;
     [ObservableProperty] private string sectionName = "";
     [ObservableProperty] private string subject = "";
     [ObservableProperty] private string gradeLevel = "";
     [ObservableProperty] private string? sectionNameError;
     [ObservableProperty] private string? subjectError;
     [ObservableProperty] private string? gradeLevelError;
-    public bool ShowEmptyClasses => ClassesLoaded && Classes.Count == 0 && !AddingClass;
+    public bool ShowEmptyClasses => ClassesLoaded && Classes.Count == 0;
     public bool IsGrade7 => GradeLevel == "7";
     public bool IsGrade8 => GradeLevel == "8";
     public bool IsGrade9 => GradeLevel == "9";
@@ -160,20 +160,24 @@ public partial class WorkspaceViewModel
     [RelayCommand]
     private void AddClass()
     {
+        if (!OnClasses || !CanUseWorkspace) return;
+        Error = null;
+        Notice = null;
         AddingClass = true;
-        Heading = "Create class";
     }
 
     [RelayCommand]
     private void CancelClass()
     {
+        if (!AddingClass || Busy) return;
         ClearClassDraft();
-        Navigate(Screen.Classes, "Home");
+        Error = null;
     }
 
     [RelayCommand]
     private Task SaveClassAsync() => RunAsync(async () =>
     {
+        if (!AddingClass || !OnClasses) return;
         SectionNameError = string.IsNullOrWhiteSpace(SectionName) ? "Enter a section name." : null;
         SubjectError = string.IsNullOrWhiteSpace(Subject) ? "Enter a subject." : null;
         GradeLevelError = GradeLevel is not ("7" or "8" or "9" or "10") ? "Select a grade level." : null;
@@ -197,7 +201,6 @@ public partial class WorkspaceViewModel
         ClearClassDraft();
         Classes = [.. Classes, section];
         ClassesLoaded = true;
-        Navigate(Screen.Classes, "Home");
         Notice = "Class created.";
     });
 

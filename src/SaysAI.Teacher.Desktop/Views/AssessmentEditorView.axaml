@@ -6,7 +6,6 @@
              x:Class="SaysAI.Teacher.Desktop.Views.AssessmentEditorView"
              x:DataType="vm:WorkspaceViewModel" x:CompileBindings="True">
     <StackPanel Spacing="16">
-        <Button Classes="back" Command="{Binding OpenAssessmentsCommand}"><StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="actionIcon" Data="{StaticResource BackIcon}"/><TextBlock Classes="buttonLabel" Text="Back to assessments" VerticalAlignment="Center"/></StackPanel></Button>
         <Border Classes="panel">
             <StackPanel>
                 <Border Classes="band"><TextBlock Classes="section" Text="Assessment Details"/></Border>

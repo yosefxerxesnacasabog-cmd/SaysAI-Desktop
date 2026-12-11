@@ -36,7 +36,8 @@ public partial class MainWindow : Window
             toastTimer.Stop();
             if (workspace is not { } current) return;
             current.Notice = null;
-            current.Error = null;
+            if (!current.AddingClass)
+                current.Error = null;
         };
         DataContextChanged += (_, _) =>
         {
@@ -60,6 +61,17 @@ public partial class MainWindow : Window
     {
         if (args.PropertyName == nameof(WorkspaceViewModel.Heading))
             Dispatcher.UIThread.Post(PageScroll.ScrollToHome, DispatcherPriority.Loaded);
+        if (args.PropertyName == nameof(WorkspaceViewModel.AddingClass))
+        {
+            toastTimer.Stop();
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (workspace is { AddingClass: true })
+                    ClassSectionNameField.Focus();
+                else if (workspace is { OnClasses: true })
+                    AddClassButton.Focus();
+            }, DispatcherPriority.Loaded);
+        }
         if (args.PropertyName == nameof(WorkspaceViewModel.DeletePreview) && workspace?.DeletePreview is not null)
             Dispatcher.UIThread.Post(() => CancelDeletionButton.Focus(), DispatcherPriority.Loaded);
         if (args.PropertyName == nameof(WorkspaceViewModel.Busy) && workspace is { Busy: false, DeletePreview: not null })
@@ -67,7 +79,7 @@ public partial class MainWindow : Window
         if (args.PropertyName is nameof(WorkspaceViewModel.Notice) or nameof(WorkspaceViewModel.Error))
         {
             toastTimer.Stop();
-            if (workspace?.Notice is not null || workspace?.Error is not null)
+            if (workspace is { AddingClass: false } current && (current.Notice is not null || current.Error is not null))
                 toastTimer.Start();
         }
     }
